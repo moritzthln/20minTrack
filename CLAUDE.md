@@ -47,7 +47,7 @@ backs up the real defaults + data dir, writes demo data
 settings off-screen via `SnapshotMode` (`TWENTYMINTRACK_SNAPSHOT=<dir>`),
 strips PNG metadata and always restores the real data (trap on exit).
 Releases: `./release.sh X.Y.Z` (semver; needs entries under CHANGELOG [Unreleased]; bumps Info.plist, tags, publishes ZIP + .sha256). Every user-visible change gets a CHANGELOG [Unreleased] line.
-Sibling of `~/AI/Tools/Timer` — same house style.
+Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Tech stack (do NOT apply the workspace default stack here)
 
