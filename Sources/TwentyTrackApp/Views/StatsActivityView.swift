@@ -22,6 +22,14 @@ struct StatsActivityView: View {
     @State private var pinchBase: CGFloat = 1
     @State private var lastDrag: CGFloat = 0
     @State private var timelineWidth: CGFloat = 420
+    // Computed once per load — the body runs on every zoom/pan frame.
+    @State private var rows: [ActivityRows.Row] = []
+    @State private var colors = ActivityColors(ranked: [])
+    @State private var spark: [Date: [String: TimeInterval]] = [:]
+    @State private var activeTotal: TimeInterval = 0
+    @State private var activeByDay: [Date: TimeInterval] = [:]
+    @State private var promoted: [String] = []
+    @State private var labelsByID: [String: TrackLabel] = [:]
 
     private static let listLimit = 14
 
@@ -46,16 +54,6 @@ struct StatsActivityView: View {
         return DateInterval(start: start, end: end)
     }
 
-    private var promoted: [String] { preferences.activitySites }
-    private var allSegments: [AppUsageSegment] { days.flatMap { segmentsByDay[$0] ?? [] } }
-    private var rows: [ActivityRows.Row] { ActivityRows.build(allSegments, in: period, promoted: promoted) }
-    private var colors: ActivityColors {
-        ActivityColors(ranked: rows.prefix(ActivityColors.maxColored).map(\.id))
-    }
-
-    private var labelsByID: [String: TrackLabel] {
-        Dictionary(preferences.labels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    }
 
     var body: some View {
         ScrollView {
@@ -103,7 +101,7 @@ struct StatsActivityView: View {
     }
 
     private var tiles: some View {
-        let active = ActivityMath.activeSeconds(allSegments, in: period)
+        let active = activeTotal
         let activeDays = days.filter { !(segmentsByDay[$0] ?? []).isEmpty }.count
         return HStack(spacing: 8) {
             StatTile(title: loc("Am Mac", "At the Mac"), value: TimeFormatting.wording(seconds: active))
@@ -128,7 +126,11 @@ struct StatsActivityView: View {
             .contentShape(Rectangle())
             .gesture(zoomGestures)
             .background(GeometryReader { geo in
-                Color.clear.onAppear { timelineWidth = max(geo.size.width, 1) }
+                // Week rows lose the day label (32 pt) and total (86 pt) columns.
+                let width = max(geo.size.width - (weekMode ? 118 : 0), 1)
+                Color.clear
+                    .onAppear { timelineWidth = width }
+                    .onChange(of: width) { timelineWidth = $0 }
             })
         }
     }
@@ -204,9 +206,7 @@ struct StatsActivityView: View {
                     .buttonStyle(.plain)
                     .help(loc("Diesen Tag öffnen", "Open this day"))
                     strip(day, height: 13)
-                    Text(TimeFormatting.wording(seconds: ActivityMath.activeSeconds(
-                        segmentsByDay[day] ?? [], in: dayRange(day)
-                    )))
+                    Text(TimeFormatting.wording(seconds: activeByDay[day] ?? 0))
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     .frame(width: 78, alignment: .trailing)
                 }
@@ -234,7 +234,6 @@ struct StatsActivityView: View {
             Text(loc("Für diesen Zeitraum ist keine Aktivität aufgezeichnet.", "No activity recorded for this period."))
                 .font(.callout).foregroundStyle(.secondary)
         } else {
-            let spark = sparkValues()
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(rows.prefix(Self.listLimit), id: \.id) { row in
                     ActivityRowView(
@@ -255,13 +254,6 @@ struct StatsActivityView: View {
         }
     }
 
-    private func sparkValues() -> [Date: [String: TimeInterval]] {
-        var result: [Date: [String: TimeInterval]] = [:]
-        for day in sparkDays {
-            result[day] = ActivityRows.secondsByRow(segmentsByDay[day] ?? [], in: dayRange(day), promoted: promoted)
-        }
-        return result
-    }
 
     private func toggleExpanded(_ id: String) {
         if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) }
@@ -310,5 +302,19 @@ struct StatsActivityView: View {
         for day in days { entries[day] = dayStore.entries(onDay: day) }
         segmentsByDay = segments
         entriesByDay = entries
+        let promoted = preferences.activitySites
+        let shownSegments = days.flatMap { segments[$0] ?? [] }
+        let built = ActivityRows.build(shownSegments, in: period, promoted: promoted)
+        self.promoted = promoted
+        rows = built
+        colors = ActivityColors(ranked: built.prefix(ActivityColors.maxColored).map(\.id))
+        activeTotal = ActivityMath.activeSeconds(shownSegments, in: period)
+        activeByDay = Dictionary(uniqueKeysWithValues: days.map {
+            ($0, ActivityMath.activeSeconds(segments[$0] ?? [], in: dayRange($0)))
+        })
+        spark = Dictionary(uniqueKeysWithValues: sparkDays.map {
+            ($0, ActivityRows.secondsByRow(segments[$0] ?? [], in: dayRange($0), promoted: promoted))
+        })
+        labelsByID = Dictionary(preferences.labels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 }

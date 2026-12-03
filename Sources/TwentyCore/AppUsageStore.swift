@@ -36,9 +36,19 @@ public final class AppUsageStore {
             let pieceEnd = min(segment.end, nextMidnight)
             upsertPiece(AppUsageSegment(
                 id: segment.id, bundleID: segment.bundleID, name: segment.name,
-                start: cursor, end: pieceEnd
+                start: cursor, end: pieceEnd, browserBundleID: segment.browserBundleID
             ))
             cursor = pieceEnd
+        }
+        // A segment cut back (idle) to before midnight must not leave the
+        // piece an earlier heartbeat wrote into the next day.
+        let lastDay = calendar.startOfDay(for: segment.end.addingTimeInterval(-1))
+        if let nextDay = calendar.date(byAdding: .day, value: 1, to: lastDay) {
+            var next = load(day: nextDay)
+            if next.contains(where: { $0.id == segment.id }) {
+                next.removeAll { $0.id == segment.id }
+                save(next, day: nextDay)
+            }
         }
     }
 

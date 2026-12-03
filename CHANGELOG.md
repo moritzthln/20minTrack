@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Websites lost their browser when saved, so live-recorded website time showed up without one. Now the browser is stored.
+- Guessing a missing browser only borrows one that was in front within 10 minutes.
+- The weekly review no longer overwrites a daily review typed in the popover meanwhile, and saves it to the right day after midnight.
+- App time cut back for inactivity right before midnight no longer leaves a few phantom minutes on the next day.
+- Smoother check-in, weekly review and Activity tab (zoom, drag): data is loaded once instead of on every redraw; the label history is built in the background.
+
 ## [1.5.3] - 2026-12-03
 
 ### Fixed
