@@ -60,7 +60,8 @@ APPS = {
     "half-focus": [("com.tinyspeck.slackmacgap", "Slack", .5), ("site:github.com", "github.com", .5)],
     "calls": [("us.zoom.xos", "zoom.us", 1.0)],
     "orga": [("com.apple.mail", "Mail", .6), ("notion.id", "Notion", .4)],
-    "no-focus": [("site:youtube.com", "youtube.com", .7), ("site:instagram.com", "instagram.com", .3)],
+    "no-focus": [("site:youtube.com", "youtube.com", .6), ("site:instagram.com", "instagram.com", .25),
+                 ("site:news.ycombinator.com", "news.ycombinator.com", .15)],
 }
 
 
@@ -79,8 +80,11 @@ def write_usage(today, anchor):
                 bundle, name, _ = r.choices(apps, weights=[a[2] for a in apps])[0]
                 length = min(end - t, r.uniform(4, 22) * 60)
                 if r.random() > .12:
-                    segments.append({"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
-                                     "start": t, "end": t + length})
+                    segment = {"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
+                               "start": t, "end": t + length}
+                    if bundle.startswith("site:"):
+                        segment["browserBundleID"] = "com.google.Chrome" if r.random() < .7 else "com.apple.Safari"
+                    segments.append(segment)
                 t += length
         segments = [s for s in segments if s["end"] <= ts(anchor) or day != str(today)]
         json.dump(segments, open(f"{BASE}/usage/{day}.json", "w"))
@@ -121,8 +125,11 @@ def main():
     for bundle, name, minutes in [("com.apple.dt.Xcode", "Xcode", 17), ("site:github.com", "github.com", 9),
                                   ("com.tinyspeck.slackmacgap", "Slack", 6), ("com.apple.Safari", "Safari", 4),
                                   ("com.apple.dt.Xcode", "Xcode", 4)]:
-        segments.append({"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
-                         "start": ts(t), "end": ts(t + dt.timedelta(minutes=minutes))})
+        segment = {"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
+                   "start": ts(t), "end": ts(t + dt.timedelta(minutes=minutes))}
+        if bundle.startswith("site:"):
+            segment["browserBundleID"] = "com.google.Chrome"
+        segments.append(segment)
         t += dt.timedelta(minutes=minutes)
     today_file = f"{BASE}/usage/{today}.json"
     existing = json.load(open(today_file)) if os.path.exists(today_file) else []

@@ -12,7 +12,7 @@ import TwentyCore
 final class AppUsageTracker {
     private let store: AppUsageStore
     private let preferences: Preferences
-    private var current: (id: UUID, segmentBundleID: String, name: String, start: Date)?
+    private var current: (id: UUID, segmentBundleID: String, name: String, start: Date, browser: String?)?
     private var frontBundleID: String?
     /// The open segment was closed because nobody touched the Mac.
     private var idleClosed = false
@@ -67,7 +67,7 @@ final class AppUsageTracker {
         guard let current else { return }
         store.upsert(AppUsageSegment(
             id: current.id, bundleID: current.segmentBundleID, name: current.name,
-            start: current.start, end: date
+            start: current.start, end: date, browserBundleID: current.browser
         ))
     }
 
@@ -124,7 +124,7 @@ final class AppUsageTracker {
               let app, let bundleID = app.bundleIdentifier,
               bundleID != ownBundleID else { return }
         let identity = segmentIdentity(bundleID: bundleID, appName: app.localizedName ?? bundleID)
-        current = (UUID(), identity.bundleID, identity.name, date)
+        current = (UUID(), identity.bundleID, identity.name, date, identity.browser)
     }
 
     private func closeCurrent(at date: Date) {
@@ -135,12 +135,12 @@ final class AppUsageTracker {
     /// Browser frontmost with a readable tab → the segment is the domain.
     private func segmentIdentity(
         bundleID: String, appName: String
-    ) -> (bundleID: String, name: String) {
+    ) -> (bundleID: String, name: String, browser: String?) {
         if BrowserScripting.isBrowser(bundleID),
            let domain = BrowserScripting.activeTabDomain(bundleID: bundleID) {
-            return ("site:" + domain, domain)
+            return ("site:" + domain, domain, bundleID)
         }
-        return (bundleID, appName)
+        return (bundleID, appName, nil)
     }
 
     /// Re-checks the active tab while a browser stays frontmost; a domain
@@ -154,7 +154,7 @@ final class AppUsageTracker {
         guard identity.bundleID != openSegment.segmentBundleID else { return }
         let now = Date()
         closeCurrent(at: now)
-        current = (UUID(), identity.bundleID, identity.name, now)
+        current = (UUID(), identity.bundleID, identity.name, now, identity.browser)
     }
 
     /// No input for 5 minutes = away: the app segment ends where the input

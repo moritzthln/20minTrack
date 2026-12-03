@@ -32,6 +32,7 @@ struct SettingsView: View {
                 PromptSettingsSection(preferences: preferences)
                 CalendarSettingsSection(preferences: preferences)
                 absenceSection
+                ActivitySettingsSection(preferences: preferences)
                 ZoneSettingsSection(preferences: preferences)
                 generalSection
                 Text(versionLine)

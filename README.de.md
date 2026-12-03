@@ -67,7 +67,7 @@ Es gibt drei übliche Arten, Zeit auf dem Mac zu tracken — und jede hat eine L
 - **Tagesfazit** — Erinnerung am Abend; verpasst, kommt morgens um 9:30 noch einmal.
 - **Rücksichtsvoll und so entspannt, wie du willst** — still bei macOS-Fokus, Stummschalten für Calls, geplante Abwesenheiten (Urlaub). Statt alle 20 Minuten auch alle 40 min, 1 h oder 2 h fragen, nicht fragen, wenn du nicht am Mac bist, nur zu deinen Arbeitszeiten, oder mit „+1 h / +2 h" direkt vorab eintragen. Das Raster bleibt 20 Minuten, nichts wird automatisch ausgefüllt.
 - **Mitdenkend, nie aufdringlich** — der Check-in wählt das Label vor, das du bei den gerade benutzten Apps meist nimmst. Eine Pause endet immer von selbst (höchstens nach einer Woche), sonntags gibt es einen kurzen Wochenrückblick im Vergleich zur Vorwoche, und jeder Tag merkt sich seine Zeitzone.
-- **Aktivität** — ein eigener Tab zeigt, was wirklich am Mac lief: Apps und Websites als Zeitleiste, direkt unter dem, was du eingetragen hast, pro Tag oder Woche.
+- **Aktivität** — ein eigener Tab zeigt, was wirklich am Mac lief: Apps und Websites als zoombare Zeitleiste direkt unter dem, was du eingetragen hast, pro Tag oder Woche. App anklicken zum Hervorheben, 7-Tage-Verlauf pro Zeile, Browser mit ihren Websites zum Aufklappen, eigene Websites (YouTube, Instagram, …) als feste Zeilen.
 - **Zweisprachig** — Deutsch und Englisch, folgt der Systemsprache, in den Einstellungen umschaltbar.
 
 <table>

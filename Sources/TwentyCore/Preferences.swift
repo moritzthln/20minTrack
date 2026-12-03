@@ -32,6 +32,7 @@ public final class Preferences {
         case suggestFromActivity
         case weekReviewEnabled
         case legacyZoneIdentifier
+        case activitySites
     }
 
     // MARK: - Labels
@@ -227,6 +228,25 @@ public final class Preferences {
             return Self.promptRhythms.contains(stored) ? stored : 20
         }
         set { defaults.set(newValue, forKey: Key.promptEveryMinutes.rawValue) }
+    }
+
+    /// Websites shown as their own rows in the Activity tab (merged across
+    /// browsers, subdomains included); the rest stays under its browser.
+    public var activitySites: [String] {
+        get { defaults.stringArray(forKey: Key.activitySites.rawValue) ?? ["instagram.com", "youtube.com"] }
+        set {
+            let cleaned = newValue.map(Self.normalizedSite).filter { !$0.isEmpty }
+            defaults.set(cleaned.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } },
+                         forKey: Key.activitySites.rawValue)
+        }
+    }
+
+    /// "https://www.YouTube.com/watch" → "youtube.com".
+    public static func normalizedSite(_ raw: String) -> String {
+        var host = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let range = host.range(of: "://") { host = String(host[range.upperBound...]) }
+        host = String(host.prefix { $0 != "/" && $0 != "?" && $0 != "#" })
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 
     /// Zone for days recorded before zones were stored per day; nil = the

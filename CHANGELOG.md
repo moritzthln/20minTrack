@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Activity tab, like the Timer app: zoom the timeline (pinch, double-click or magnifier; drag to pan, also in the week), click a row to highlight it on the timeline, 7-day sparkline per row.
+- Browsers as their own rows that fold out their websites; chosen websites (default instagram.com, youtube.com — Settings → Activity) as separate rows, summed across browsers and subdomains.
+- Website time now remembers its browser. `Scripts/enrich_browsers_from_timer.py` adds it to older data from the Timer app's records.
+
 ## [1.4.0] - 2026-12-03
 
 ### Added

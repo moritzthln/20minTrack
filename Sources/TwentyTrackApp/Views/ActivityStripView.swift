@@ -1,15 +1,15 @@
 import SwiftUI
 import TwentyCore
 
-/// Colors for the Activity tab: the top apps of the shown period get a
+/// Colors for the Activity tab: the top rows of the shown period get a
 /// fixed color by rank, everything else is gray.
 struct ActivityColors {
     let ranked: [String]
 
     private static let palette: [Color] = [.blue, .purple, .pink, .orange, .teal, .green, .yellow, .indigo]
 
-    func color(for bundleID: String) -> Color {
-        guard let rank = ranked.firstIndex(of: bundleID), rank < Self.palette.count else {
+    func color(for rowID: String) -> Color {
+        guard let rank = ranked.firstIndex(of: rowID), rank < Self.palette.count else {
             return Color.gray.opacity(0.55)
         }
         return Self.palette[rank]
@@ -18,12 +18,16 @@ struct ActivityColors {
     static let maxColored = palette.count
 }
 
-/// One day 00:00–24:00 as a bar: every recorded app/site segment where it
-/// happened, gaps = not at the Mac. Hover shows app and time.
+/// One day as a bar: every recorded segment where it happened, gaps = not
+/// at the Mac. Shows only the zoomed `window` of the day; with a selected
+/// row, every other row fades. Hover shows app/site and time.
 struct ActivityStripView: View {
     let day: Date
     let segments: [AppUsageSegment]
     let colors: ActivityColors
+    let rowID: (AppUsageSegment) -> String
+    var selected: String?
+    var window: TimelineWindow = .full
     let calendar: Calendar
     var height: CGFloat = 18
 
@@ -53,20 +57,26 @@ struct ActivityStripView: View {
         .frame(height: height)
     }
 
+    private func fraction(of date: Date) -> Double {
+        date.timeIntervalSince(range.start) / range.duration
+    }
+
     private func x(for date: Date, width: CGFloat) -> CGFloat {
-        CGFloat(date.timeIntervalSince(range.start) / range.duration) * width
+        CGFloat(window.position(of: fraction(of: date))) * width
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
         let base = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3)
         context.fill(base, with: .color(LabelPalette.untracked))
+        context.clip(to: base)
         for segment in segments {
-            let start = max(segment.start, range.start)
-            let end = min(segment.end, range.end)
-            guard start < end else { continue }
-            let minX = x(for: start, width: size.width)
-            let rect = CGRect(x: minX, y: 0, width: max(1, x(for: end, width: size.width) - minX), height: size.height)
-            context.fill(Path(rect), with: .color(colors.color(for: segment.bundleID)))
+            let minX = x(for: max(segment.start, range.start), width: size.width)
+            let maxX = x(for: min(segment.end, range.end), width: size.width)
+            guard maxX > 0, minX < size.width, maxX > minX else { continue }
+            let id = rowID(segment)
+            let faded = selected != nil && selected != id
+            let rect = CGRect(x: minX, y: 0, width: max(1, maxX - minX), height: size.height)
+            context.fill(Path(rect), with: .color(colors.color(for: id).opacity(faded ? 0.15 : 1)))
         }
         if let hover {
             let start = x(for: max(hover.segment.start, range.start), width: size.width)
@@ -74,22 +84,19 @@ struct ActivityStripView: View {
             let rect = CGRect(x: start - 1, y: -1, width: max(3, end - start + 2), height: size.height + 2)
             context.stroke(Path(roundedRect: rect, cornerRadius: 2), with: .color(.primary.opacity(0.9)), lineWidth: 1.25)
         }
-        if let nowX = nowFraction.map({ $0 * size.width }) {
-            context.fill(Path(CGRect(x: nowX - 0.75, y: -1, width: 1.5, height: size.height + 2)), with: .color(.primary.opacity(0.7)))
-        }
-    }
-
-    private var nowFraction: CGFloat? {
         let now = Date()
-        guard range.contains(now) else { return nil }
-        return CGFloat(now.timeIntervalSince(range.start) / range.duration)
+        if range.contains(now) {
+            let nowX = x(for: now, width: size.width)
+            context.fill(Path(CGRect(x: nowX - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(.primary.opacity(0.7)))
+        }
     }
 
     private func segment(at xPos: CGFloat, width: CGFloat) -> AppUsageSegment? {
         guard width > 0 else { return nil }
-        let date = range.start.addingTimeInterval(Double(xPos / width) * range.duration)
+        let dayFraction = window.lower + Double(xPos / width) * window.span
+        let date = range.start.addingTimeInterval(dayFraction * range.duration)
         // Short segments are hard to hit: accept the nearest within 3 pt.
-        let slack = range.duration * Double(3 / width)
+        let slack = range.duration * window.span * Double(3 / width)
         return segments.first { $0.start <= date && date < $0.end }
             ?? segments.first { $0.start.addingTimeInterval(-slack) <= date && date < $0.end.addingTimeInterval(slack) }
     }
@@ -113,16 +120,32 @@ struct ActivityStripView: View {
     }
 }
 
-/// "0 · 6 · 12 · 18 · 24" under a day bar.
+/// Hour labels under a day bar for the visible window: every 6 h for the
+/// whole day, finer when zoomed in.
 struct HourAxis: View {
+    var window: TimelineWindow = .full
+
+    private var ticks: [Int] {
+        let hours = window.span * 24
+        let step = hours > 12 ? 6 : hours > 6 ? 2 : 1
+        let first = Int(ceil(window.lower * 24))
+        let last = Int(floor(window.upper * 24))
+        return stride(from: first, through: last, by: 1).filter { $0 % step == 0 }
+    }
+
     var body: some View {
-        HStack {
-            ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
+        GeometryReader { geo in
+            ForEach(ticks, id: \.self) { hour in
                 Text("\(hour)")
-                if hour < 24 { Spacer() }
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize()
+                    .position(
+                        x: min(max(CGFloat(window.position(of: Double(hour) / 24)) * geo.size.width, 6), geo.size.width - 6),
+                        y: 6
+                    )
             }
         }
-        .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .frame(height: 12)
     }
 }

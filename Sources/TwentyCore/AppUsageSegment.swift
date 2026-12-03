@@ -8,13 +8,20 @@ public struct AppUsageSegment: Codable, Equatable, Identifiable {
     public let name: String
     public let start: Date
     public let end: Date
+    /// For website segments ("site:<domain>"): the browser it was open in.
+    /// nil for apps and for sites recorded before this was stored.
+    public let browserBundleID: String?
 
-    public init(id: UUID = UUID(), bundleID: String, name: String, start: Date, end: Date) {
+    public init(
+        id: UUID = UUID(), bundleID: String, name: String, start: Date, end: Date,
+        browserBundleID: String? = nil
+    ) {
         self.id = id
         self.bundleID = bundleID
         self.name = name
         self.start = start
         self.end = end
+        self.browserBundleID = browserBundleID
     }
 }
 
