@@ -92,6 +92,30 @@ public enum ActivityRows {
         return Row(id: id, name: title, kind: kind, seconds: total, domains: list)
     }
 
+    /// Websites recorded without their browser get the browser that was in
+    /// front closest in time (a browser app segment or a website with a
+    /// known browser). None anywhere → they stay unassigned.
+    public static func inferringBrowsers(_ segments: [AppUsageSegment]) -> [AppUsageSegment] {
+        let known: [(time: Date, browser: String)] = segments.compactMap { segment in
+            if let browser = segment.browserBundleID { return (segment.start, browser) }
+            if browserNames[segment.bundleID] != nil { return (segment.start, segment.bundleID) }
+            return nil
+        }
+        guard !known.isEmpty else { return segments }
+        return segments.map { segment in
+            guard domain(of: segment) != nil, segment.browserBundleID == nil else { return segment }
+            func gap(_ time: Date) -> TimeInterval {
+                if time < segment.start { return segment.start.timeIntervalSince(time) }
+                return max(0, time.timeIntervalSince(segment.end))
+            }
+            let nearest = known.min { gap($0.time) < gap($1.time) }
+            return AppUsageSegment(
+                id: segment.id, bundleID: segment.bundleID, name: segment.name,
+                start: segment.start, end: segment.end, browserBundleID: nearest?.browser
+            )
+        }
+    }
+
     static func domain(of segment: AppUsageSegment) -> String? {
         guard segment.bundleID.hasPrefix(sitePrefix) else { return nil }
         let host = segment.bundleID.dropFirst(sitePrefix.count).lowercased()

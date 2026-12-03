@@ -9,7 +9,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [1.5.1] - 2026-12-03
 
 ### Fixed
-- The Statistics/Settings window was titled "Untitled"; it now shows the selected tab.
+- Websites recorded without their browser are now counted under the browser that was in front closest in time, instead of an "unassigned" row.
+- The Statistics/Settings window was titled "Untitled"; it now shows the selected tab (set on every tab switch).
 
 ## [1.5.0] - 2026-12-03
 

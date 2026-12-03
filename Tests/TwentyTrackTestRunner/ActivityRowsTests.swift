@@ -72,6 +72,20 @@ func runActivityRowsTests() {
         try expectEqual(prefs.activitySites, ["reddit.com", "x.com"])
     }
 
+    test("websites without a browser take the browser in front closest in time") {
+        let mixed = [
+            seg(chrome, (9, 0), (9, 10)),
+            seg("site:netflix.com", (9, 10), (9, 40)),
+            seg("site:x.com", (10, 0), (10, 5), browser: "com.apple.Safari"),
+            seg("site:y.com", (10, 6), (10, 8)),
+        ]
+        let fixed = ActivityRows.inferringBrowsers(mixed)
+        try expectEqual(fixed[1].browserBundleID, chrome, "right after Chrome")
+        try expectEqual(fixed[3].browserBundleID, "com.apple.Safari", "closest is the Safari site")
+        let lonely = ActivityRows.inferringBrowsers([seg("site:a.com", (9, 0), (9, 5))])
+        try expectNil(lonely[0].browserBundleID, "no browser anywhere — stays unassigned")
+    }
+
     test("old site segments without a browser still decode") {
         let json = #"[{"id":"A80F827D-7A1F-4FA8-8ADD-F072A05C4FCE","bundleID":"site:x.com","name":"x.com","start":0,"end":60}]"#
         let decoded = try JSONDecoder().decode([AppUsageSegment].self, from: Data(json.utf8))

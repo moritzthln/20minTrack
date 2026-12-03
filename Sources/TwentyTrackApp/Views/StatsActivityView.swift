@@ -310,7 +310,7 @@ struct StatsActivityView: View {
     private func load() {
         var segments: [Date: [AppUsageSegment]] = [:]
         for day in Set(days + sparkDays) {
-            segments[day] = segmentsFor(day)
+            segments[day] = ActivityRows.inferringBrowsers(segmentsFor(day))
         }
         var entries: [Date: [Entry]] = [:]
         for day in days { entries[day] = dayStore.entries(onDay: day) }

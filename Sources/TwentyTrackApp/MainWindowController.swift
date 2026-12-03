@@ -12,7 +12,7 @@ final class MainWindowController {
     }
 
     private var window: NSWindow?
-    private var tabs: NSTabViewController?
+    private var tabs: TitledTabViewController?
     private let statsHost: NSHostingController<StatsView>
     private let settingsHost: NSHostingController<SettingsView>
     private let makeStats: () -> StatsView
@@ -31,13 +31,14 @@ final class MainWindowController {
         settingsHost.rootView = SettingsView(preferences: preferences)
         let window = ensureWindow()
         tabs?.selectedTabViewItemIndex = tab.rawValue
+        window.title = tabs?.tabViewItems[tab.rawValue].label ?? ""
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
 
     private func ensureWindow() -> NSWindow {
         if let window { return window }
-        let tabs = NSTabViewController()
+        let tabs = TitledTabViewController()
         tabs.tabStyle = .toolbar
         tabs.addTabViewItem(item(
             statsHost, title: loc("Statistik", "Statistics"), symbol: "chart.bar.xaxis"
@@ -66,5 +67,14 @@ final class MainWindowController {
         item.label = title
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
         return item
+    }
+}
+
+/// Keeps the window title on the selected tab's name ("Statistik" /
+/// "Einstellungen"); AppKit leaves it at "Untitled" for hosting views.
+final class TitledTabViewController: NSTabViewController {
+    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        super.tabView(tabView, didSelect: tabViewItem)
+        view.window?.title = tabViewItem?.label ?? ""
     }
 }
