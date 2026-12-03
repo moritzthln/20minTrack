@@ -5,7 +5,7 @@ macOS menu bar time tracker: the day is a grid of wall-clock-aligned
 gemacht?" — one line of text (optional) plus a label. Missed blocks
 (sleep, away) collapse into one pending range settled at the next
 check-in; a strip of today's blocks allows manual edits. Daily Fazit,
-per-label statistics (Tag/Woche). v2 adds a local frontmost-app recorder
+per-label statistics (Tag/Woche/Monat/Jahr/Aktivität). v2 adds a local frontmost-app recorder
 feeding a "Benutzt: Chrome 12 min …" memory-aid line into the check-in
 and the slot editor, makes the statistics day strip clickable (backfill
 editor for past days, "24:00" end option), and advances the check-in
@@ -27,7 +27,7 @@ Focus mode is active (`FocusAssertions` parses
 ~/Library/DoNotDisturb/DB/Assertions.json, fail-open; settings toggle
 `suppressDuringFocus`) and via the manual popover bell — a timed mute (`mutedUntil` pref:
 20 min / 1 h / 2 h / until tomorrow, expires on its own, never silent
-forever); suppressed boundaries leave `lastPromptedEnd` untouched.
+forever); since v8 every prompt goes through `PromptPolicy` (see below).
 v6: bilingual UI — `L10n.swift` (`loc(de, en)`, `germanUI`,
 `l10nLocale`) follows the system language, `TrackLabel.defaults(german:)`
 seeds English label names on non-German systems (ids unchanged), the
@@ -122,8 +122,8 @@ fixes that, remove the pin in `build.sh` + `test.sh` together.
     get/set, corrupt file reads as empty day
   - `GapFill` — interval subtraction; check-ins fill only untracked gaps
     so manual strip edits survive
-  - `TrackLabel` + `Preferences` — six seeded labels (stable slug ids:
-    focus-mma, no-focus, orga, sleep, fun, sport), add/update/archive
+  - `TrackLabel` + `Preferences` — eight seeded labels (stable slug ids:
+    focus-mma, half-focus, orga, calls, no-focus, fun, sport, sleep), add/update/archive
     (archived = hidden from pickers, still resolvable), checkinAnchor,
     chimeVolume, autoOpenPopover, trackingPaused
   - `StatsMath` — per-label totals, untracked seconds, "39 %" share
@@ -153,14 +153,14 @@ fixes that, remove the pin in `build.sh` + `test.sh` together.
 - `Sources/TwentyTrackApp/` — executable (bundle: `20minTrack.app`):
   - `main.swift` — accessory policy, duplicate-instance guard, ⌘Q menu
   - `StatusBarController` — status item + popover owner; boundary →
-    reload, chime, auto-open (once per block via `lastPromptedEnd`);
+    reload, chime, check-in window via `promptIfDue` (`PromptPolicy`, rhythm counted from `lastPromptAt`);
     10 s title refresh; 2 s post-launch pending check (login case);
     fresh NSHostingController per popover open (state reset)
   - `BoundaryScheduler` — one timer to the next boundary + wake/clock
     observers (no catch-up storm — pending absorbs missed boundaries)
   - `SoundPlayer` (single Glass chime) · `LaunchAtLogin` (SMAppService,
-    no LaunchAgent fallback) · `StatsWindowController` ·
-    `SettingsWindowController`
+    no LaunchAgent fallback) · `MainWindowController` (one window,
+    toolbar tabs Statistik | Einstellungen, title follows the tab)
   - v2 `AppUsageTracker` — frontmost-app recorder: didActivate opens/
     closes segments, sleep/lock close, wake/unlock reopen, 60 s
     heartbeat upsert, `flush()` before usage reads, own app never

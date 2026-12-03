@@ -57,9 +57,9 @@ struct PopoverRootView: View {
                     calendar: model.calendar,
                     todayLine: model.todaySummaryLine,
                     lastText: model.lastEntryText,
-                    preselectedLabelID: model.suggestedLabelID(for: pending)
+                    preselectedLabelID: model.preselection.labelID
                         ?? model.preferences.lastLabelID,
-                    suggestionHint: model.suggestionHint(for: pending),
+                    suggestionHint: model.preselection.hint,
                     usageFor: { model.usageTotals(in: $0) },
                     eventsFor: { CalendarHints.current(in: $0, preferences: model.preferences) },
                     onSave: { from, to, labelID, secondLabelID, text in

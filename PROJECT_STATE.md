@@ -88,6 +88,11 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 ## Recently Done
 
+- 2026-12-03 (v1.5.4): reviewer findings fixed — AppUsageStore dropped
+  browserBundleID on upsert, inference capped at 10 min, week review fazit
+  overwrite, midnight phantom piece, per-render work moved to load/reload.
+  zones.json moved to Trash.
+
 - 2026-12-03 (v1.5.3): per-day time zones removed — a day is always the
   24 h of the Mac's current zone (Moritz). Unused ~/Library/…/20minTrack/zones.json left in place.
 

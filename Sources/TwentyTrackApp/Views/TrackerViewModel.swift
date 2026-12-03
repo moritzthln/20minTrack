@@ -60,6 +60,7 @@ final class TrackerViewModel: ObservableObject {
             all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
         )
         todayFazit = dayStore.fazit(onDay: now) ?? ""
+        updatePreselection()
         mutedUntil = preferences.isMuted(now: now) ? preferences.mutedUntil : nil
     }
 
@@ -128,53 +129,72 @@ final class TrackerViewModel: ObservableObject {
             .joined(separator: " · ")
     }
 
-    /// Preselection for a span: "Fokus Arbeit" when Timer focus sessions
-    /// covered at least half of it, else the label usually picked for the
-    /// apps used in it; nil defers to the last used label.
-    func suggestedLabelID(for range: DateInterval) -> String? {
+    /// The check-in's preselection and its "because of" hint — computed
+    /// once per reload, never while a view renders.
+    struct Preselection: Equatable {
+        var labelID: String?
+        var hint: String?
+    }
+
+    @Published private(set) var preselection = Preselection()
+
+    /// Preselection for the pending span: "Fokus Arbeit" when Timer focus
+    /// sessions covered at least half of it, else the label usually picked
+    /// for the apps used in it (with a hint); nil defers to the last label.
+    private func updatePreselection() {
+        guard let range = pending else {
+            preselection = Preselection()
+            return
+        }
         if let focusLabel = labelsByID["focus-mma"], !focusLabel.archived {
             let intervals = TimerFocusReader.intervals(in: range, calendar: calendar)
             if !intervals.isEmpty, Overlap.seconds(of: intervals, with: range) >= range.duration * 0.5 {
-                return focusLabel.id
+                preselection = Preselection(labelID: focusLabel.id)
+                return
             }
         }
-        return activitySuggestion(for: range)?.labelID
-    }
-
-    /// "Vorgeschlagen wegen zoom.us" — only when the preselection really
-    /// comes from the activity (not from Timer focus).
-    func suggestionHint(for range: DateInterval) -> String? {
-        guard let suggestion = activitySuggestion(for: range),
-              suggestedLabelID(for: range) == suggestion.labelID else { return nil }
-        return loc("Vorgeschlagen wegen", "Suggested because of") + " " + suggestion.becauseOf
-    }
-
-    /// The label usually picked while the span's apps were in front.
-    func activitySuggestion(for range: DateInterval) -> LabelSuggestion.Suggestion? {
-        guard preferences.suggestFromActivity else { return nil }
-        return LabelSuggestion.suggest(
-            suggestionHistory(), usage: usageTotals(in: range),
-            allowedLabelIDs: Set(activeLabels.map(\.id))
+        guard preferences.suggestFromActivity, let history = currentHistory() else {
+            preselection = Preselection()
+            return
+        }
+        let suggestion = LabelSuggestion.suggest(
+            history, usage: usageTotals(in: range), allowedLabelIDs: Set(activeLabels.map(\.id))
+        )
+        preselection = Preselection(
+            labelID: suggestion?.labelID,
+            hint: suggestion.map { loc("Vorgeschlagen wegen", "Suggested because of") + " " + $0.becauseOf }
         )
     }
 
     private var cachedHistory: (day: Date, history: LabelSuggestion.History)?
+    private var historyLoading = false
 
-    /// What was logged next to which apps over the last three weeks —
-    /// rebuilt once per day.
-    private func suggestionHistory() -> LabelSuggestion.History {
+    /// What was logged next to which apps over the last three weeks. Built
+    /// once a day in the background (42 files); nil until it is ready, then
+    /// the preselection is refreshed.
+    private func currentHistory() -> LabelSuggestion.History? {
         let today = calendar.startOfDay(for: Date())
         if let cachedHistory, cachedHistory.day == today { return cachedHistory.history }
-        var history: LabelSuggestion.History = [:]
-        for back in 1...21 {
-            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
-            let dayHistory = LabelSuggestion.learn(
-                entries: dayStore.entries(onDay: day), segments: usageStore.segments(onDay: day)
-            )
-            history.merge(dayHistory) { old, new in old.merging(new, uniquingKeysWith: +) }
+        guard !historyLoading else { return nil }
+        historyLoading = true
+        let dayStore = dayStore, usageStore = usageStore, calendar = calendar
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var history: LabelSuggestion.History = [:]
+            for back in 1...21 {
+                guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
+                let dayHistory = LabelSuggestion.learn(
+                    entries: dayStore.entries(onDay: day), segments: usageStore.segments(onDay: day)
+                )
+                history.merge(dayHistory) { old, new in old.merging(new, uniquingKeysWith: +) }
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.cachedHistory = (today, history)
+                self.historyLoading = false
+                self.updatePreselection()
+            }
         }
-        cachedHistory = (today, history)
-        return history
+        return nil
     }
 
     // MARK: - Check-in

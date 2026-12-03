@@ -92,26 +92,31 @@ public enum ActivityRows {
         return Row(id: id, name: title, kind: kind, seconds: total, domains: list)
     }
 
+    /// A borrowed browser must have been in front at most this far away.
+    static let maxBrowserGap: TimeInterval = 10 * 60
+
     /// Websites recorded without their browser get the browser that was in
     /// front closest in time (a browser app segment or a website with a
-    /// known browser). None anywhere → they stay unassigned.
+    /// known browser), within 10 minutes. Otherwise they stay unassigned.
     public static func inferringBrowsers(_ segments: [AppUsageSegment]) -> [AppUsageSegment] {
-        let known: [(time: Date, browser: String)] = segments.compactMap { segment in
-            if let browser = segment.browserBundleID { return (segment.start, browser) }
-            if browserNames[segment.bundleID] != nil { return (segment.start, segment.bundleID) }
+        let known: [(start: Date, end: Date, browser: String)] = segments.compactMap { segment in
+            if let browser = segment.browserBundleID { return (segment.start, segment.end, browser) }
+            if browserNames[segment.bundleID] != nil { return (segment.start, segment.end, segment.bundleID) }
             return nil
         }
         guard !known.isEmpty else { return segments }
         return segments.map { segment in
             guard domain(of: segment) != nil, segment.browserBundleID == nil else { return segment }
-            func gap(_ time: Date) -> TimeInterval {
-                if time < segment.start { return segment.start.timeIntervalSince(time) }
-                return max(0, time.timeIntervalSince(segment.end))
+            func gap(_ other: (start: Date, end: Date, browser: String)) -> TimeInterval {
+                if other.end <= segment.start { return segment.start.timeIntervalSince(other.end) }
+                if other.start >= segment.end { return other.start.timeIntervalSince(segment.end) }
+                return 0
             }
-            let nearest = known.min { gap($0.time) < gap($1.time) }
+            guard let nearest = known.min(by: { gap($0) < gap($1) }),
+                  gap(nearest) <= maxBrowserGap else { return segment }
             return AppUsageSegment(
                 id: segment.id, bundleID: segment.bundleID, name: segment.name,
-                start: segment.start, end: segment.end, browserBundleID: nearest?.browser
+                start: segment.start, end: segment.end, browserBundleID: nearest.browser
             )
         }
     }

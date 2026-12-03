@@ -249,7 +249,14 @@ final class StatusBarController: NSObject {
                 StatsMath.weekDays(containing: monday, calendar: self.calendar)
                     .contains { !store.entries(onDay: $0).isEmpty }
             }
-        ) else { return }
+        ) else {
+            // Inside the window nil is final for today (already reviewed or
+            // an empty week) — don't re-read the week every 10 s.
+            if WeekReview.isInWindow(now: now, calendar: calendar, eveningMinute: preferences.fazitPromptMinute) {
+                lastWeekReviewDay = today
+            }
+            return
+        }
         if preferences.suppressDuringFocus, isSystemFocusActive() { return }
         lastWeekReviewDay = today
         let isSunday = calendar.component(.weekday, from: now) == 1

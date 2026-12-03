@@ -14,6 +14,13 @@ struct WeekReviewView: View {
 
     @State private var weekText = ""
     @State private var todayText = ""
+    /// Loaded once — typing must not re-read two weeks of files.
+    @State private var loadedTodayText = ""
+    @State private var fazitDay = Date()
+    @State private var this: (totals: [String: TimeInterval], untracked: TimeInterval) = ([:], 0)
+    @State private var last: (totals: [String: TimeInterval], untracked: TimeInterval) = ([:], 0)
+    @State private var dailyItems: [(Date, String)] = []
+    @State private var labelsByID: [String: TrackLabel] = [:]
 
     private var days: [Date] { StatsMath.weekDays(containing: monday, calendar: calendar) }
     private var previousDays: [Date] {
@@ -21,13 +28,7 @@ struct WeekReviewView: View {
         return StatsMath.weekDays(containing: previous, calendar: calendar)
     }
 
-    private var labelsByID: [String: TrackLabel] {
-        Dictionary(preferences.labels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    }
-
     var body: some View {
-        let this = Self.attributedTotals(days, dayStore: dayStore, preferences: preferences, calendar: calendar)
-        let last = Self.attributedTotals(previousDays, dayStore: dayStore, preferences: preferences, calendar: calendar)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title).font(.title3.weight(.semibold))
@@ -51,7 +52,12 @@ struct WeekReviewView: View {
                         .buttonStyle(PillButtonStyle())
                     Button(loc("Speichern", "Save")) {
                         dayStore.setWeekReview(weekText, weekOf: monday)
-                        if includeTodayFazit { dayStore.setFazit(todayText, onDay: Date()) }
+                        // Only a changed review is written, to the day the
+                        // window opened on — the popover may have saved it
+                        // meanwhile, and saving can happen after midnight.
+                        if includeTodayFazit, todayText != loadedTodayText {
+                            dayStore.setFazit(todayText, onDay: fazitDay)
+                        }
                         onDone()
                     }
                     .buttonStyle(.borderedProminent)
@@ -60,10 +66,7 @@ struct WeekReviewView: View {
             .padding(20)
         }
         .frame(width: 560, height: 640)
-        .onAppear {
-            weekText = dayStore.weekReview(weekOf: monday) ?? ""
-            todayText = dayStore.fazit(onDay: Date()) ?? ""
-        }
+        .onAppear(perform: load)
     }
 
     private var title: String {
@@ -84,9 +87,20 @@ struct WeekReviewView: View {
         }
     }
 
+    private func load() {
+        fazitDay = Date()
+        weekText = dayStore.weekReview(weekOf: monday) ?? ""
+        loadedTodayText = dayStore.fazit(onDay: fazitDay) ?? ""
+        todayText = loadedTodayText
+        this = Self.attributedTotals(days, dayStore: dayStore, preferences: preferences, calendar: calendar)
+        last = Self.attributedTotals(previousDays, dayStore: dayStore, preferences: preferences, calendar: calendar)
+        dailyItems = days.compactMap { day in dayStore.fazit(onDay: day).map { (day, $0) } }
+        labelsByID = Dictionary(preferences.labels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     @ViewBuilder
     private var dailyReviews: some View {
-        let items = days.compactMap { day in dayStore.fazit(onDay: day).map { (day, $0) } }
+        let items = dailyItems
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text(loc("Deine Tagesfazite", "Your daily reviews")).font(.caption).foregroundStyle(.secondary)
