@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-03
+
 ### Fixed
 - Websites lost their browser when saved, so live-recorded website time showed up without one. Now the browser is stored.
 - Guessing a missing browser only borrows one that was in front within 10 minutes.
@@ -105,7 +107,8 @@ First public release.
 - English and German UI.
 - Universal binary (Apple Silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/moritzthln/20minTrack/compare/v1.5.3...v1.5.4
 [1.5.3]: https://github.com/moritzthln/20minTrack/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/moritzthln/20minTrack/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/moritzthln/20minTrack/compare/v1.5.0...v1.5.1
