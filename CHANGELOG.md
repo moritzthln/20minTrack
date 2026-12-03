@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
 ### Added
 - Activity tab, like the Timer app: zoom the timeline (pinch, double-click or magnifier; drag to pan, also in the week), click a row to highlight it on the timeline, 7-day sparkline per row.
 - Browsers as their own rows that fold out their websites; chosen websites (default instagram.com, youtube.com — Settings → Activity) as separate rows, summed across browsers and subdomains.
@@ -77,7 +79,8 @@ First public release.
 - English and German UI.
 - Universal binary (Apple Silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/moritzthln/20minTrack/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/moritzthln/20minTrack/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/moritzthln/20minTrack/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/moritzthln/20minTrack/compare/v1.2.0...v1.2.1
