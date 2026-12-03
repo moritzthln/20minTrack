@@ -30,6 +30,9 @@ final class StatusBarController: NSObject {
     /// When the check-in last asked — the rhythm counts from here, so
     /// "Later" waits a full rhythm and wake events can't double-prompt.
     private var lastPromptAt: Date?
+    /// Pause state at the last tick — an expired pause must wake the
+    /// usage recorder and the menu bar like a manual resume.
+    private var wasPaused = false
 
     init(
         preferences: Preferences, dayStore: DayStore,
@@ -195,6 +198,12 @@ final class StatusBarController: NSObject {
         let now = Date()
         if viewModel.pending == nil, checkinWindowController.isVisible {
             checkinWindowController.close()
+        }
+        let paused = preferences.isPaused(now: now)
+        let expired = wasPaused && !paused
+        wasPaused = paused  // before posting: the observer calls refresh() again
+        if expired {
+            NotificationCenter.default.post(name: .trackerSettingsChanged, object: nil)
         }
         promptIfDue(now: now)
         checkFazitPrompt(now: now)

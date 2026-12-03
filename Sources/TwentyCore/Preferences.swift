@@ -16,6 +16,7 @@ public final class Preferences {
         case chimeVolume
         case autoOpenPopover
         case trackingPaused
+        case pausedUntil
         case mutedUntil
         case suppressDuringFocus
         case fazitPromptEnabled
@@ -28,6 +29,7 @@ public final class Preferences {
         case activeHoursEnabled
         case activeHoursStart
         case activeHoursEnd
+        case suggestFromActivity
     }
 
     // MARK: - Labels
@@ -115,9 +117,37 @@ public final class Preferences {
         set { defaults.set(newValue, forKey: Key.autoOpenPopover.rawValue) }
     }
 
+    /// Longest possible pause: tracking always comes back on its own.
+    public static let maxPause: TimeInterval = 7 * 24 * 3600
+
+    /// End of the current pause; nil = tracking. The old open-ended
+    /// `trackingPaused` flag is ignored, so a forgotten pause ends.
+    public var pausedUntil: Date? {
+        get { defaults.object(forKey: Key.pausedUntil.rawValue) as? Date }
+        set { defaults.set(newValue, forKey: Key.pausedUntil.rawValue) }
+    }
+
+    public func isPaused(now: Date = Date()) -> Bool {
+        (pausedUntil ?? .distantPast) > now
+    }
+
+    /// Pauses until `date`, capped at one week from `now`.
+    public func pause(until date: Date, now: Date = Date()) {
+        pausedUntil = min(date, now.addingTimeInterval(Self.maxPause))
+        defaults.removeObject(forKey: Key.trackingPaused.rawValue)
+    }
+
+    /// true pauses for the maximum (one week), false resumes.
     public var trackingPaused: Bool {
-        get { defaults.bool(forKey: Key.trackingPaused.rawValue) }
-        set { defaults.set(newValue, forKey: Key.trackingPaused.rawValue) }
+        get { isPaused() }
+        set {
+            if newValue {
+                pause(until: .distantFuture)
+            } else {
+                pausedUntil = nil
+                defaults.removeObject(forKey: Key.trackingPaused.rawValue)
+            }
+        }
     }
 
     /// Manual "in a call" switch with an expiry: prompts and chimes stay
@@ -195,6 +225,13 @@ public final class Preferences {
             return Self.promptRhythms.contains(stored) ? stored : 20
         }
         set { defaults.set(newValue, forKey: Key.promptEveryMinutes.rawValue) }
+    }
+
+    /// Preselect the label usually picked for the apps in front (default on;
+    /// a preselection only — saving still needs Return or a click).
+    public var suggestFromActivity: Bool {
+        get { defaults.object(forKey: Key.suggestFromActivity.rawValue) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.suggestFromActivity.rawValue) }
     }
 
     /// Don't ask while the user is away from the Mac (no input for 5 min);

@@ -59,6 +59,7 @@ struct PopoverRootView: View {
                     lastText: model.lastEntryText,
                     preselectedLabelID: model.suggestedLabelID(for: pending)
                         ?? model.preferences.lastLabelID,
+                    suggestionHint: model.suggestionHint(for: pending),
                     usageFor: { model.usageTotals(in: $0) },
                     eventsFor: { CalendarHints.current(in: $0, preferences: model.preferences) },
                     onSave: { from, to, labelID, secondLabelID, text in
@@ -76,7 +77,10 @@ struct PopoverRootView: View {
                     }
                 )
             } else {
-                IdleView(calendar: model.calendar, paused: model.preferences.trackingPaused)
+                IdleView(
+                    calendar: model.calendar, paused: model.preferences.trackingPaused,
+                    pausedUntilText: model.preferences.pausedUntil.map(model.untilText)
+                )
             }
         case .edit(let slot, let existing):
             SlotEditView(
@@ -168,8 +172,15 @@ struct PopoverRootView: View {
                 Button(loc("Statistik", "Statistics"), action: onOpenStats)
                 Button(loc("Einstellungen…", "Settings…"), action: onOpenSettings)
                 Divider()
-                Button(model.preferences.trackingPaused ? loc("Tracking fortsetzen", "Resume tracking") : loc("Tracking pausieren", "Pause tracking")) {
-                    model.togglePause()
+                if let until = model.preferences.pausedUntil, until > Date() {
+                    Text(loc("Pausiert bis", "Paused until") + " " + model.untilText(until))
+                    Button(loc("Tracking fortsetzen", "Resume tracking")) { model.resume() }
+                } else {
+                    Menu(loc("Tracking pausieren", "Pause tracking")) {
+                        Button(loc("1 Stunde", "1 hour")) { model.pause(until: Date().addingTimeInterval(3600)) }
+                        Button(loc("Bis morgen", "Until tomorrow")) { model.pauseUntilTomorrow() }
+                        Button(loc("1 Woche", "1 week")) { model.pause(until: .distantFuture) }
+                    }
                 }
                 Divider()
                 Button(loc("20minTrack beenden", "Quit 20minTrack")) { NSApp.terminate(nil) }

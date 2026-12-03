@@ -249,6 +249,12 @@ struct SettingsView: View {
                     notifyChanged()
                 }
             ))
+            Text(loc(
+                "Eine Pause dauert höchstens eine Woche, danach läuft das Tracking von selbst weiter.",
+                "A pause lasts at most one week, then tracking resumes on its own."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 

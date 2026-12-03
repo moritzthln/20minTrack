@@ -69,6 +69,7 @@ struct CheckinWindowRootView: View {
                     lastText: model.lastEntryText,
                     preselectedLabelID: model.suggestedLabelID(for: pending)
                         ?? model.preferences.lastLabelID,
+                    suggestionHint: model.suggestionHint(for: pending),
                     usageFor: { model.usageTotals(in: $0) },
                     eventsFor: { CalendarHints.current(in: $0, preferences: model.preferences) },
                     onSave: { from, to, labelID, secondLabelID, text in
