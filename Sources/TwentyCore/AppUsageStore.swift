@@ -8,10 +8,12 @@ public final class AppUsageStore {
     private let directory: URL
     private let calendar: Calendar
     private let dayFormatter: DateFormatter
+    private let zones: DayZones?
 
-    public init(directory: URL, calendar: Calendar) {
+    public init(directory: URL, calendar: Calendar, zones: DayZones? = nil) {
         self.directory = directory
         self.calendar = calendar
+        self.zones = zones
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = calendar.timeZone
@@ -79,6 +81,7 @@ public final class AppUsageStore {
     }
 
     private func save(_ segments: [AppUsageSegment], day: Date) {
+        zones?.record(key: dayFormatter.string(from: day), zone: calendar.timeZone)
         guard let data = try? JSONEncoder().encode(segments) else { return }
         try? data.write(to: fileURL(day: day), options: .atomic)
     }

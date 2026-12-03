@@ -95,6 +95,7 @@ func runPromptPreferencesTests() {
         let prefs = Preferences(defaults: defaults)
         try expectEqual(prefs.promptEveryMinutes, 20)
         try expect(!prefs.skipPromptWhenAway, "off by default")
+        try expect(prefs.suggestFromActivity, "on by default")
         try expect(!prefs.activeHoursEnabled, "off by default")
         try expectEqual(prefs.activeHoursStart, 480)
         try expectEqual(prefs.activeHoursEnd, 1320)

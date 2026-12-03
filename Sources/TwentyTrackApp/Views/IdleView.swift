@@ -5,6 +5,7 @@ import TwentyCore
 struct IdleView: View {
     let calendar: Calendar
     let paused: Bool
+    var pausedUntilText: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -17,6 +18,10 @@ struct IdleView: View {
                 }
                 if !paused {
                     nextLine(now: context.date)
+                } else if let pausedUntilText {
+                    Text(loc("Läuft von selbst weiter:", "Resumes on its own:") + " " + pausedUntilText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }

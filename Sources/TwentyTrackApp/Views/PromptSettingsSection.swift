@@ -11,6 +11,7 @@ struct PromptSettingsSection: View {
     @State private var hoursEnabled = false
     @State private var start = 480
     @State private var end = 1320
+    @State private var suggest = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -28,6 +29,17 @@ struct PromptSettingsSection: View {
             Text(loc(
                 "Dazwischen zeigt nur das Menüleisten-Symbol, wie viel offen ist. Beim Fragen trägst du alles auf einmal ein.",
                 "In between, only the menu bar icon shows what's open. When asked, you log it all at once."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            Toggle(
+                loc("Label aus der Aktivität vorschlagen", "Suggest a label from activity"),
+                isOn: binding($suggest) { preferences.suggestFromActivity = $0 }
+            )
+            Text(loc(
+                "Wählt das Label vor, das du bei den benutzten Apps meist nimmst. Gespeichert wird erst mit Enter.",
+                "Preselects the label you usually pick for the apps you used. Nothing is saved until you press Return."
             ))
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -94,6 +106,7 @@ struct PromptSettingsSection: View {
     private func load() {
         every = preferences.promptEveryMinutes
         skipAway = preferences.skipPromptWhenAway
+        suggest = preferences.suggestFromActivity
         hoursEnabled = preferences.activeHoursEnabled
         start = preferences.activeHoursStart - preferences.activeHoursStart % 30
         end = preferences.activeHoursEnd - preferences.activeHoursEnd % 30

@@ -55,6 +55,19 @@ while away = 5 min no input, active hours with midnight wrap), driven by
 end. Statistics → Aktivität (`StatsActivityView`, `ActivityStripView`,
 `ActivityMath`) shows recorded app/site segments; the Timer's activity
 was imported via `Scripts/import_from_timer.py` (missing days only).
+v9 (2026-12-03): pauses expire (`Preferences.pausedUntil`, max one week,
+legacy `trackingPaused` flag ignored; `StatusBarController` posts
+`trackerSettingsChanged` when a pause expires); `LabelSuggestion` learns
+app → label from the last 21 days (per day, cached daily in
+`TrackerViewModel`) and preselects in the check-in with a "because of"
+hint (`suggestFromActivity`, default on); `WeekReview.dueWeek` + 
+`WeekReviewView` (Sunday at the evening time replaces the daily prompt;
+Monday replaces the Fazit catch-up; stored as `weekReview` in the
+Monday's day file); `DayZones` (`zones.json`, first write wins) +
+`DayStore.displayDay` / `shown(_:_:)` render past days in their recorded
+zone, `Preferences.legacyZone` for days recorded before. Known limit:
+editing a foreign-zone day stores by the current zone's midnight.
+Voice input for the Fazit was dropped on purpose (Wispr Flow covers it).
 Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Tech stack (do NOT apply the workspace default stack here)

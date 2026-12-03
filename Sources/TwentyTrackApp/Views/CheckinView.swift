@@ -13,6 +13,7 @@ struct CheckinView: View {
     let todayLine: String?
     let lastText: String?
     let preselectedLabelID: String?
+    var suggestionHint: String?
     let usageFor: (DateInterval) -> [AppUsageTotal]
     var eventsFor: (DateInterval) -> [CalendarEventInfo] = { _ in [] }
     let onSave: (
@@ -93,6 +94,15 @@ struct CheckinView: View {
                 }
                 .buttonStyle(.plain)
                 .help(loc("Letzten Text übernehmen", "Reuse the last note"))
+            }
+            if let suggestionHint, selection == validPreselect.map({ [$0] }) {
+                Label(suggestionHint, systemImage: "sparkles")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(loc(
+                        "Aus deinen letzten drei Wochen gelernt. Abschaltbar in den Einstellungen.",
+                        "Learned from your last three weeks. Can be turned off in Settings."
+                    ))
             }
             LabelChipsView(labels: labels, selection: $selection)
             if selection.count == 2 {

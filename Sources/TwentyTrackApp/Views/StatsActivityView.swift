@@ -105,12 +105,14 @@ struct StatsActivityView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(loc("Eingetragen", "Logged")).font(.caption).foregroundStyle(.secondary)
             DayStripView(
-                day: day, entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
-                calendar: calendar, now: Date(), height: 16
+                day: shown(day).day, entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
+                calendar: shown(day).calendar, now: Date(), height: 16
             )
             Text(loc("Am Mac", "At the Mac")).font(.caption).foregroundStyle(.secondary)
                 .padding(.top, 4)
-            ActivityStripView(day: day, segments: segmentsByDay[day] ?? [], colors: colors, calendar: calendar)
+            ActivityStripView(
+                day: shown(day).day, segments: segmentsByDay[day] ?? [], colors: colors, calendar: shown(day).calendar
+            )
             HourAxis()
         }
     }
@@ -124,8 +126,8 @@ struct StatsActivityView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 24, alignment: .leading)
                     ActivityStripView(
-                        day: day, segments: segmentsByDay[day] ?? [], colors: colors,
-                        calendar: calendar, height: 13
+                        day: shown(day).day, segments: segmentsByDay[day] ?? [], colors: colors,
+                        calendar: shown(day).calendar, height: 13
                     )
                     Text(TimeFormatting.wording(seconds: ActivityMath.activeSeconds(
                         segmentsByDay[day] ?? [], in: dayRange(day)
@@ -183,6 +185,9 @@ struct StatsActivityView: View {
         formatter.dateFormat = loc("EEE, d. MMMM", "EEE, MMMM d")
         return formatter.string(from: days[0])
     }
+
+    /// The day in the zone it was recorded in (see DayZones).
+    private func shown(_ day: Date) -> (day: Date, calendar: Calendar) { dayStore.shown(day, preferences) }
 
     private var isCurrentPeriod: Bool { period.contains(Date()) }
 

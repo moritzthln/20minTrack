@@ -128,14 +128,53 @@ final class TrackerViewModel: ObservableObject {
             .joined(separator: " · ")
     }
 
-    /// Preselects "Fokus Arbeit" when Timer focus sessions covered at
-    /// least half of the span; nil defers to the last used label.
+    /// Preselection for a span: "Fokus Arbeit" when Timer focus sessions
+    /// covered at least half of it, else the label usually picked for the
+    /// apps used in it; nil defers to the last used label.
     func suggestedLabelID(for range: DateInterval) -> String? {
-        guard let focusLabel = labelsByID["focus-mma"], !focusLabel.archived else { return nil }
-        let intervals = TimerFocusReader.intervals(in: range, calendar: calendar)
-        guard !intervals.isEmpty else { return nil }
-        let overlap = Overlap.seconds(of: intervals, with: range)
-        return overlap >= range.duration * 0.5 ? focusLabel.id : nil
+        if let focusLabel = labelsByID["focus-mma"], !focusLabel.archived {
+            let intervals = TimerFocusReader.intervals(in: range, calendar: calendar)
+            if !intervals.isEmpty, Overlap.seconds(of: intervals, with: range) >= range.duration * 0.5 {
+                return focusLabel.id
+            }
+        }
+        return activitySuggestion(for: range)?.labelID
+    }
+
+    /// "Vorgeschlagen wegen zoom.us" — only when the preselection really
+    /// comes from the activity (not from Timer focus).
+    func suggestionHint(for range: DateInterval) -> String? {
+        guard let suggestion = activitySuggestion(for: range),
+              suggestedLabelID(for: range) == suggestion.labelID else { return nil }
+        return loc("Vorgeschlagen wegen", "Suggested because of") + " " + suggestion.becauseOf
+    }
+
+    /// The label usually picked while the span's apps were in front.
+    func activitySuggestion(for range: DateInterval) -> LabelSuggestion.Suggestion? {
+        guard preferences.suggestFromActivity else { return nil }
+        return LabelSuggestion.suggest(
+            suggestionHistory(), usage: usageTotals(in: range),
+            allowedLabelIDs: Set(activeLabels.map(\.id))
+        )
+    }
+
+    private var cachedHistory: (day: Date, history: LabelSuggestion.History)?
+
+    /// What was logged next to which apps over the last three weeks —
+    /// rebuilt once per day.
+    private func suggestionHistory() -> LabelSuggestion.History {
+        let today = calendar.startOfDay(for: Date())
+        if let cachedHistory, cachedHistory.day == today { return cachedHistory.history }
+        var history: LabelSuggestion.History = [:]
+        for back in 1...21 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
+            let dayHistory = LabelSuggestion.learn(
+                entries: dayStore.entries(onDay: day), segments: usageStore.segments(onDay: day)
+            )
+            history.merge(dayHistory) { old, new in old.merging(new, uniquingKeysWith: +) }
+        }
+        cachedHistory = (today, history)
+        return history
     }
 
     // MARK: - Check-in
@@ -231,10 +270,45 @@ final class TrackerViewModel: ObservableObject {
         dayStore.setFazit(text, onDay: Date())
     }
 
+    /// Resumes when paused, otherwise pauses for the maximum (one week).
     func togglePause() {
         preferences.trackingPaused.toggle()
+        pauseChanged()
+    }
+
+    /// Pauses until `date` (capped at one week) — tracking always resumes.
+    func pause(until date: Date) {
+        preferences.pause(until: date)
+        pauseChanged()
+    }
+
+    func pauseUntilTomorrow() {
+        let todayStart = calendar.startOfDay(for: Date())
+        pause(until: calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart)
+    }
+
+    func resume() {
+        preferences.trackingPaused = false
+        pauseChanged()
+    }
+
+    private func pauseChanged() {
         NotificationCenter.default.post(name: .trackerSettingsChanged, object: nil)
         finishChange()
+    }
+
+    /// "14:00", "morgen 08:00", "Mo., 7. Dez." — when a pause or mute ends.
+    func untilText(_ date: Date) -> String {
+        if calendar.isDateInToday(date) { return TimeFormatting.clock(date, calendar: calendar) }
+        if calendar.isDateInTomorrow(date), calendar.startOfDay(for: date) != date {
+            return loc("morgen", "tomorrow") + " " + TimeFormatting.clock(date, calendar: calendar)
+        }
+        if calendar.isDateInTomorrow(date) { return loc("morgen", "tomorrow") }
+        let formatter = DateFormatter()
+        formatter.locale = l10nLocale
+        formatter.calendar = calendar
+        formatter.dateFormat = loc("EEE, d. MMM HH:mm", "EEE, MMM d HH:mm")
+        return formatter.string(from: date)
     }
 
     /// The "in a call" switch: prompts stay silent for the chosen span,
