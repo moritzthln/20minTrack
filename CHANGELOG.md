@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Week chart axis no longer repeats labels like "1 h, 1 h" for small values.
+
+### Changed
+- A day is always the 24 hours where you are now: all days are shown in the Mac's current time zone again. The per-day time zones and the "Time zone" setting from 1.4.0 are removed.
+
 ## [1.5.2] - 2026-12-03
 
 ### Fixed

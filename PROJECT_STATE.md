@@ -88,6 +88,9 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 ## Recently Done
 
+- 2026-12-03 (v1.5.3): per-day time zones removed — a day is always the
+  24 h of the Mac's current zone (Moritz). Unused ~/Library/…/20minTrack/zones.json left in place.
+
 - 2026-12-03 (v1.5.0): Activity tab at Timer parity (zoom/pan, row
   highlight, sparklines, browser rows with website disclosure, promoted
   sites); browser stored per website; 33,564 older site segments enriched

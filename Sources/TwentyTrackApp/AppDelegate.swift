@@ -7,10 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let calendar = Calendar.current
         let preferences = Preferences()
-        let zones = DayZones(directory: DayStore.defaultDirectory().deletingLastPathComponent())
-        let dayStore = DayStore(directory: DayStore.defaultDirectory(), calendar: calendar, zones: zones)
+        let dayStore = DayStore(directory: DayStore.defaultDirectory(), calendar: calendar)
         let usageStore = AppUsageStore(
-            directory: AppUsageStore.defaultDirectory(), calendar: calendar, zones: zones
+            directory: AppUsageStore.defaultDirectory(), calendar: calendar
         )
         let usageTracker = AppUsageTracker(store: usageStore, preferences: preferences)
         statusBarController = StatusBarController(

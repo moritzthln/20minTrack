@@ -63,7 +63,7 @@ struct WeekCompositionChart: View {
             AxisMarks(position: .leading) { value in
                 AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                 AxisValueLabel {
-                    if let hours = value.as(Double.self) { Text("\(Int(hours)) h") }
+                    if let hours = value.as(Double.self) { Text(TimeFormatting.wording(seconds: hours * 3600)) }
                 }
             }
         }

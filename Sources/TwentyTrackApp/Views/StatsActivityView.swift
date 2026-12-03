@@ -177,12 +177,11 @@ struct StatsActivityView: View {
 
     private var dayComparison: some View {
         let day = days[0]
-        let zoned = shown(day)
         return VStack(alignment: .leading, spacing: 6) {
             Text(loc("Eingetragen", "Logged")).font(.caption).foregroundStyle(.secondary)
             DayStripView(
-                day: zoned.day, entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
-                calendar: zoned.calendar, now: Date(), height: 16
+                day: calendar.startOfDay(for: day), entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
+                calendar: calendar, now: Date(), height: 16
             )
             .opacity(window.isFull ? 1 : 0.35)
             Text(loc("Am Mac", "At the Mac")).font(.caption).foregroundStyle(.secondary).padding(.top, 4)
@@ -217,12 +216,11 @@ struct StatsActivityView: View {
     }
 
     private func strip(_ day: Date, height: CGFloat) -> some View {
-        let zoned = shown(day)
         let promoted = self.promoted
         return ActivityStripView(
-            day: zoned.day, segments: segmentsByDay[day] ?? [], colors: colors,
+            day: calendar.startOfDay(for: day), segments: segmentsByDay[day] ?? [], colors: colors,
             rowID: { ActivityRows.rowID(for: $0, promoted: promoted) },
-            selected: selected, window: window, calendar: zoned.calendar, height: height
+            selected: selected, window: window, calendar: calendar, height: height
         )
     }
 
@@ -286,13 +284,9 @@ struct StatsActivityView: View {
         return formatter.string(from: days[0])
     }
 
-    /// The day in the zone it was recorded in (see DayZones).
-    private func shown(_ day: Date) -> (day: Date, calendar: Calendar) { dayStore.shown(day, preferences) }
-
     private func dayRange(_ day: Date) -> DateInterval {
-        let zoned = shown(day)
-        let end = zoned.calendar.date(byAdding: .day, value: 1, to: zoned.day) ?? zoned.day
-        return DateInterval(start: zoned.day, end: end)
+        let start = calendar.startOfDay(for: day)
+        return DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start) ?? start)
     }
 
     private func weekdayShort(_ day: Date) -> String {

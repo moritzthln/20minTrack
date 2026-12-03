@@ -33,7 +33,6 @@ struct SettingsView: View {
                 CalendarSettingsSection(preferences: preferences)
                 absenceSection
                 ActivitySettingsSection(preferences: preferences)
-                ZoneSettingsSection(preferences: preferences)
                 generalSection
                 Text(versionLine)
                     .font(.caption2)

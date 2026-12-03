@@ -8,12 +8,10 @@ public final class DayStore {
     private let directory: URL
     private let calendar: Calendar
     private let dayFormatter: DateFormatter
-    private let zones: DayZones?
 
-    public init(directory: URL, calendar: Calendar, zones: DayZones? = nil) {
+    public init(directory: URL, calendar: Calendar) {
         self.directory = directory
         self.calendar = calendar
-        self.zones = zones
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = calendar.timeZone
@@ -124,13 +122,6 @@ public final class DayStore {
 
     // MARK: - Files
 
-    /// The day as it was lived: its midnight and a calendar in the zone it
-    /// was recorded in (unrecorded days: `legacyZone`, nil = as now).
-    public func displayDay(_ day: Date, legacyZone: TimeZone?) -> (day: Date, calendar: Calendar) {
-        let zone = zones?.zone(forKey: dayFormatter.string(from: day)) ?? legacyZone
-        return ZonedDay.resolve(day, base: calendar, zone: zone)
-    }
-
     private func fileURL(day: Date) -> URL {
         directory.appendingPathComponent(dayFormatter.string(from: day) + ".json")
     }
@@ -144,7 +135,6 @@ public final class DayStore {
     }
 
     private func save(_ file: DayFile, day: Date) {
-        zones?.record(key: dayFormatter.string(from: day), zone: calendar.timeZone)
         guard let data = try? JSONEncoder().encode(file) else { return }
         try? data.write(to: fileURL(day: day), options: .atomic)
     }

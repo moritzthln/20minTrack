@@ -63,10 +63,8 @@ app → label from the last 21 days (per day, cached daily in
 hint (`suggestFromActivity`, default on); `WeekReview.dueWeek` + 
 `WeekReviewView` (Sunday at the evening time replaces the daily prompt;
 Monday replaces the Fazit catch-up; stored as `weekReview` in the
-Monday's day file); `DayZones` (`zones.json`, first write wins) +
-`DayStore.displayDay` / `shown(_:_:)` render past days in their recorded
-zone, `Preferences.legacyZone` for days recorded before. Known limit:
-editing a foreign-zone day stores by the current zone's midnight.
+Monday's day file). Days always use the Mac's current time zone (user
+2026-12-03: "a day is where I am") — per-day zones were removed again.
 Voice input for the Fazit was dropped on purpose (Wispr Flow covers it).
 v10 (2026-12-03): Activity tab at Timer parity minus the focus filter —
 `ActivityRows` (apps / promoted sites merged across browsers incl.
