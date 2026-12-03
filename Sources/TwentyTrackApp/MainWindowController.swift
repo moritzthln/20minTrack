@@ -59,6 +59,9 @@ final class MainWindowController {
     }
 
     private func item(_ controller: NSViewController, title: String, symbol: String) -> NSTabViewItem {
+        // The tab controller shows the selected child's title as the window
+        // title — without one the window reads "Untitled".
+        controller.title = title
         let item = NSTabViewItem(viewController: controller)
         item.label = title
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)

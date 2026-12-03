@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The Statistics/Settings window was titled "Untitled"; it now shows the selected tab.
+
 ## [1.5.0] - 2026-12-03
 
 ### Added
