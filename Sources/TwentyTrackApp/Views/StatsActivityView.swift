@@ -1,8 +1,10 @@
 import SwiftUI
 import TwentyCore
 
-/// Statistics → Activity: what actually ran on this Mac (apps and
-/// websites), next to what was logged. Day or ISO week.
+/// Statistics → Activity: what actually ran on this Mac, Timer-style.
+/// Day or ISO week; zoomable timeline under what was logged; apps,
+/// promoted websites and browsers (with their other websites) as rows
+/// with 7-day sparklines; clicking a row highlights it on the timeline.
 struct StatsActivityView: View {
     let dayStore: DayStore
     let preferences: Preferences
@@ -14,13 +16,27 @@ struct StatsActivityView: View {
     @State private var anchorDay = Date()
     @State private var segmentsByDay: [Date: [AppUsageSegment]] = [:]
     @State private var entriesByDay: [Date: [Entry]] = [:]
+    @State private var selected: String?
+    @State private var expanded: Set<String> = []
+    @State private var window = TimelineWindow.full
+    @State private var pinchBase: CGFloat = 1
+    @State private var lastDrag: CGFloat = 0
+    @State private var timelineWidth: CGFloat = 420
 
-    private static let listLimit = 12
+    private static let listLimit = 14
 
     private var days: [Date] {
         weekMode
             ? StatsMath.weekDays(containing: anchorDay, calendar: calendar)
             : [calendar.startOfDay(for: anchorDay)]
+    }
+
+    /// The seven days each sparkline covers: the shown week, or the seven
+    /// days ending with the shown day.
+    private var sparkDays: [Date] {
+        if weekMode { return days }
+        let end = calendar.startOfDay(for: anchorDay)
+        return (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: end) }
     }
 
     private var period: DateInterval {
@@ -30,10 +46,11 @@ struct StatsActivityView: View {
         return DateInterval(start: start, end: end)
     }
 
+    private var promoted: [String] { preferences.activitySites }
     private var allSegments: [AppUsageSegment] { days.flatMap { segmentsByDay[$0] ?? [] } }
-    private var totals: [AppUsageTotal] { AppUsageMath.totals(segments: allSegments, in: period) }
+    private var rows: [ActivityRows.Row] { ActivityRows.build(allSegments, in: period, promoted: promoted) }
     private var colors: ActivityColors {
-        ActivityColors(ranked: totals.prefix(ActivityColors.maxColored).map(\.bundleID))
+        ActivityColors(ranked: rows.prefix(ActivityColors.maxColored).map(\.id))
     }
 
     private var labelsByID: [String: TrackLabel] {
@@ -45,8 +62,8 @@ struct StatsActivityView: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 tiles
-                if weekMode { weekRows } else { dayComparison }
-                appList
+                timelineSection
+                rowList
                 Text(loc(
                     "Aufgezeichnet wird, welche App vorne ist (und bei Safari, Chrome, Arc die Website). Nach 5 Minuten ohne Eingabe zählt nichts mehr. Alles bleibt lokal.",
                     "Recorded: which app is in front (and the website in Safari, Chrome, Arc). After 5 minutes without input nothing counts. Everything stays local."
@@ -64,7 +81,7 @@ struct StatsActivityView: View {
         .onChange(of: weekMode) { _ in load() }
     }
 
-    // MARK: - Sections
+    // MARK: - Header and tiles
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -73,7 +90,7 @@ struct StatsActivityView: View {
             Text(title).font(.headline)
             Button { shift(1) } label: { Image(systemName: "chevron.right") }
                 .buttonStyle(.borderless)
-                .disabled(isCurrentPeriod)
+                .disabled(period.contains(Date()))
             Spacer()
             Picker("", selection: $weekMode) {
                 Text(loc("Tag", "Day")).tag(false)
@@ -96,24 +113,81 @@ struct StatsActivityView: View {
                     value: activeDays > 0 ? TimeFormatting.wording(seconds: active / Double(activeDays)) : "–"
                 )
             }
-            StatTile(title: loc("Meiste Zeit", "Most time"), value: totals.first?.name ?? "–")
+            StatTile(title: loc("Meiste Zeit", "Most time"), value: rows.first?.name ?? "–")
         }
+    }
+
+    // MARK: - Timeline (zoom: pinch, double-click, magnifier; drag pans)
+
+    private var timelineSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            zoomBar
+            Group {
+                if weekMode { weekRows } else { dayComparison }
+            }
+            .contentShape(Rectangle())
+            .gesture(zoomGestures)
+            .background(GeometryReader { geo in
+                Color.clear.onAppear { timelineWidth = max(geo.size.width, 1) }
+            })
+        }
+    }
+
+    private var zoomBar: some View {
+        HStack(spacing: 8) {
+            if let selected, let row = rows.first(where: { $0.id == selected }) {
+                Label(row.name, systemImage: "scope").font(.caption).foregroundStyle(.secondary)
+                Button(loc("Alle zeigen", "Show all")) { self.selected = nil }
+                    .buttonStyle(.link).font(.caption)
+            }
+            Spacer()
+            if !window.isFull {
+                Button(loc("Ganzer Tag", "Whole day")) { window = .full }.font(.caption)
+            }
+            Button { window.zoom(by: 0.5) } label: { Image(systemName: "minus.magnifyingglass") }
+                .disabled(window.isFull)
+            Button { window.zoom(by: 2) } label: { Image(systemName: "plus.magnifyingglass") }
+                .disabled(window.span <= TimelineWindow.minSpan + 1e-9)
+        }
+        .buttonStyle(.borderless)
+        .help(loc(
+            "Zoomen: Pinch, Doppelklick oder Lupe · Verschieben: ziehen",
+            "Zoom: pinch, double-click or magnifier · Pan: drag"
+        ))
+    }
+
+    private var zoomGestures: some Gesture {
+        let pinch = MagnificationGesture()
+            .onChanged { value in
+                window.zoom(by: Double(value / pinchBase))
+                pinchBase = value
+            }
+            .onEnded { _ in pinchBase = 1 }
+        let pan = DragGesture(minimumDistance: 4)
+            .onChanged { value in
+                let delta = value.translation.width - lastDrag
+                window.pan(by: -Double(delta / timelineWidth))
+                lastDrag = value.translation.width
+            }
+            .onEnded { _ in lastDrag = 0 }
+        let doubleClick = SpatialTapGesture(count: 2)
+            .onEnded { value in window.zoom(by: 2, around: Double(value.location.x / timelineWidth)) }
+        return pinch.simultaneously(with: pan).simultaneously(with: doubleClick)
     }
 
     private var dayComparison: some View {
         let day = days[0]
+        let zoned = shown(day)
         return VStack(alignment: .leading, spacing: 6) {
             Text(loc("Eingetragen", "Logged")).font(.caption).foregroundStyle(.secondary)
             DayStripView(
-                day: shown(day).day, entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
-                calendar: shown(day).calendar, now: Date(), height: 16
+                day: zoned.day, entries: entriesByDay[day] ?? [], labelsByID: labelsByID,
+                calendar: zoned.calendar, now: Date(), height: 16
             )
-            Text(loc("Am Mac", "At the Mac")).font(.caption).foregroundStyle(.secondary)
-                .padding(.top, 4)
-            ActivityStripView(
-                day: shown(day).day, segments: segmentsByDay[day] ?? [], colors: colors, calendar: shown(day).calendar
-            )
-            HourAxis()
+            .opacity(window.isFull ? 1 : 0.35)
+            Text(loc("Am Mac", "At the Mac")).font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+            strip(day, height: 22)
+            HourAxis(window: window)
         }
     }
 
@@ -121,52 +195,78 @@ struct StatsActivityView: View {
         VStack(alignment: .leading, spacing: 7) {
             ForEach(days, id: \.self) { day in
                 HStack(spacing: 8) {
-                    Text(weekdayShort(day))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24, alignment: .leading)
-                    ActivityStripView(
-                        day: shown(day).day, segments: segmentsByDay[day] ?? [], colors: colors,
-                        calendar: shown(day).calendar, height: 13
-                    )
+                    Button {
+                        anchorDay = day
+                        weekMode = false
+                    } label: {
+                        Text(weekdayShort(day)).font(.caption).foregroundStyle(.secondary)
+                            .frame(width: 24, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .help(loc("Diesen Tag öffnen", "Open this day"))
+                    strip(day, height: 13)
                     Text(TimeFormatting.wording(seconds: ActivityMath.activeSeconds(
                         segmentsByDay[day] ?? [], in: dayRange(day)
                     )))
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     .frame(width: 78, alignment: .trailing)
                 }
             }
-            HourAxis().padding(.leading, 32).padding(.trailing, 86)
+            HourAxis(window: window).padding(.leading, 32).padding(.trailing, 86)
         }
     }
 
+    private func strip(_ day: Date, height: CGFloat) -> some View {
+        let zoned = shown(day)
+        let promoted = self.promoted
+        return ActivityStripView(
+            day: zoned.day, segments: segmentsByDay[day] ?? [], colors: colors,
+            rowID: { ActivityRows.rowID(for: $0, promoted: promoted) },
+            selected: selected, window: window, calendar: zoned.calendar, height: height
+        )
+    }
+
+    // MARK: - Rows
+
     @ViewBuilder
-    private var appList: some View {
-        let sum = totals.reduce(0) { $0 + $1.seconds }
-        if totals.isEmpty {
+    private var rowList: some View {
+        let rows = self.rows
+        let sum = rows.reduce(0) { $0 + $1.seconds }
+        if rows.isEmpty {
             Text(loc("Für diesen Zeitraum ist keine Aktivität aufgezeichnet.", "No activity recorded for this period."))
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(totals.prefix(Self.listLimit), id: \.bundleID) { total in
-                    ActivityRow(
-                        name: total.name, seconds: total.seconds,
-                        share: sum > 0 ? total.seconds / sum : 0,
-                        color: colors.color(for: total.bundleID)
+            let spark = sparkValues()
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(rows.prefix(Self.listLimit), id: \.id) { row in
+                    ActivityRowView(
+                        row: row, share: sum > 0 ? row.seconds / sum : 0, color: colors.color(for: row.id),
+                        sparkline: sparkDays.map { spark[$0]?[row.id] ?? 0 },
+                        isSelected: selected == row.id, dimmed: selected != nil && selected != row.id,
+                        isExpanded: expanded.contains(row.id),
+                        onSelect: { selected = selected == row.id ? nil : row.id },
+                        onToggle: { toggleExpanded(row.id) }
                     )
                 }
-                if totals.count > Self.listLimit {
-                    let rest = totals.dropFirst(Self.listLimit).reduce(0) { $0 + $1.seconds }
-                    ActivityRow(
-                        name: loc("Sonstige (\(totals.count - Self.listLimit))", "Other (\(totals.count - Self.listLimit))"),
-                        seconds: rest, share: sum > 0 ? rest / sum : 0, color: Color.gray.opacity(0.55)
-                    )
+                if rows.count > Self.listLimit {
+                    let rest = rows.dropFirst(Self.listLimit).reduce(0) { $0 + $1.seconds }
+                    Text(loc("Sonstige", "Other") + " (\(rows.count - Self.listLimit)) · " + TimeFormatting.wording(seconds: rest))
+                        .font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
                 }
             }
         }
+    }
+
+    private func sparkValues() -> [Date: [String: TimeInterval]] {
+        var result: [Date: [String: TimeInterval]] = [:]
+        for day in sparkDays {
+            result[day] = ActivityRows.secondsByRow(segmentsByDay[day] ?? [], in: dayRange(day), promoted: promoted)
+        }
+        return result
+    }
+
+    private func toggleExpanded(_ id: String) {
+        if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) }
     }
 
     // MARK: - Helpers
@@ -189,11 +289,10 @@ struct StatsActivityView: View {
     /// The day in the zone it was recorded in (see DayZones).
     private func shown(_ day: Date) -> (day: Date, calendar: Calendar) { dayStore.shown(day, preferences) }
 
-    private var isCurrentPeriod: Bool { period.contains(Date()) }
-
     private func dayRange(_ day: Date) -> DateInterval {
-        let start = calendar.startOfDay(for: day)
-        return DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start) ?? start)
+        let zoned = shown(day)
+        let end = zoned.calendar.date(byAdding: .day, value: 1, to: zoned.day) ?? zoned.day
+        return DateInterval(start: zoned.day, end: end)
     }
 
     private func weekdayShort(_ day: Date) -> String {
@@ -210,38 +309,12 @@ struct StatsActivityView: View {
 
     private func load() {
         var segments: [Date: [AppUsageSegment]] = [:]
-        var entries: [Date: [Entry]] = [:]
-        for day in days {
+        for day in Set(days + sparkDays) {
             segments[day] = segmentsFor(day)
-            entries[day] = dayStore.entries(onDay: day)
         }
+        var entries: [Date: [Entry]] = [:]
+        for day in days { entries[day] = dayStore.entries(onDay: day) }
         segmentsByDay = segments
         entriesByDay = entries
-    }
-}
-
-/// One app/site: color dot, name, proportional bar, "2 h 10 min · 34 %".
-private struct ActivityRow: View {
-    let name: String
-    let seconds: TimeInterval
-    let share: Double
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(name).font(.callout).lineLimit(1).frame(width: 150, alignment: .leading)
-            GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(color.opacity(0.7))
-                    .frame(width: max(2, geo.size.width * share))
-            }
-            .frame(height: 8)
-            Text("\(seconds < 60 ? "< 1 min" : TimeFormatting.wording(seconds: seconds)) · \(Int((share * 100).rounded())) %")
-                .font(.callout)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 120, alignment: .trailing)
-        }
     }
 }

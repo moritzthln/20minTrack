@@ -51,8 +51,11 @@ def intersect(spans, windows):
     return result
 
 
-def segment(bundle_id, name, start, end):
-    return {"id": str(uuid.uuid4()).upper(), "bundleID": bundle_id, "name": name, "start": start, "end": end}
+def segment(bundle_id, name, start, end, browser=None):
+    s = {"id": str(uuid.uuid4()).upper(), "bundleID": bundle_id, "name": name, "start": start, "end": end}
+    if browser:
+        s["browserBundleID"] = browser
+    return s
 
 
 def convert(timer_segments):
@@ -73,7 +76,8 @@ def convert(timer_segments):
     for s in sites:
         domain = s["kind"]["site"]["domain"].lower().removeprefix("www.")
         spans = intersect([(s["start"], s["end"])], presence) if presence else [(s["start"], s["end"])]
-        out += [segment("site:" + domain, domain, a, b) for a, b in spans]
+        browser = s["kind"]["site"]["browserBundleID"]
+        out += [segment("site:" + domain, domain, a, b, browser) for a, b in spans]
     return sorted(out, key=lambda x: x["start"])
 
 

@@ -88,6 +88,11 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 ## Recently Done
 
+- 2026-12-03 (v1.5.0): Activity tab at Timer parity (zoom/pan, row
+  highlight, sparklines, browser rows with website disclosure, promoted
+  sites); browser stored per website; 33,564 older site segments enriched
+  from Timer data.
+
 - 2026-12-03 (v1.4.0): pause expiry (max 1 week; Moritz' October pause
   ended), label suggestion from activity, weekly review, per-day time
   zones (Moritz: older days = Europe/Berlin). Voice Fazit skipped.

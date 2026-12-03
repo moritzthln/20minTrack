@@ -101,7 +101,7 @@ Silent during macOS Focus modes, timed mute for calls, planned absences for vaca
 The check-in preselects the label you usually pick for the apps you just used — one Return and you're done. A pause always ends on its own (one week at most), and on Sunday evening a short weekly review puts the week next to the one before. Traveling? Every day remembers its time zone.
 
 ### 📈 Activity
-A separate tab shows what actually ran on your Mac — apps and websites on a timeline, right under what you logged, per day or week.
+A separate tab shows what actually ran on your Mac — apps and websites on a zoomable timeline, right under what you logged, per day or week. Click an app to highlight it, see its last seven days at a glance, fold out each browser's websites, and pin the sites you care about (YouTube, Instagram, …) as their own rows.
 
 </td>
 </tr>

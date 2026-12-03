@@ -68,6 +68,16 @@ Monday's day file); `DayZones` (`zones.json`, first write wins) +
 zone, `Preferences.legacyZone` for days recorded before. Known limit:
 editing a foreign-zone day stores by the current zone's midnight.
 Voice input for the Fazit was dropped on purpose (Wispr Flow covers it).
+v10 (2026-12-03): Activity tab at Timer parity minus the focus filter —
+`ActivityRows` (apps / promoted sites merged across browsers incl.
+subdomains / browser rows = own time + other sites, `domains` disclosure,
+`unknownBrowserID` for sites without browser), `TimelineWindow` zoom/pan
+shared by day and week strips, row selection dims the rest, 7-day
+sparklines (`ActivityRowView`). `AppUsageSegment.browserBundleID` is
+recorded for sites; older data enriched via
+`Scripts/enrich_browsers_from_timer.py`. Settings → Aktivität edits
+`Preferences.activitySites`. Moritz pauses the Timer's own activity
+recording (Timer → Settings → Aktivität) — 20minTrack is the one recorder.
 Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Tech stack (do NOT apply the workspace default stack here)
