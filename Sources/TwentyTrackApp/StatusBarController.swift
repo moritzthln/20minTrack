@@ -27,9 +27,9 @@ final class StatusBarController: NSObject {
 
     private var titleRefreshTimer: Foundation.Timer?
     private var settingsObserver: NSObjectProtocol?
-    /// The pending end we last chimed for — one prompt per block, even
-    /// when wake events re-fire the boundary hook.
-    private var lastPromptedEnd: Date?
+    /// When the check-in last asked — the rhythm counts from here, so
+    /// "Later" waits a full rhythm and wake events can't double-prompt.
+    private var lastPromptAt: Date?
 
     init(
         preferences: Preferences, dayStore: DayStore,
@@ -50,6 +50,10 @@ final class StatusBarController: NSObject {
                 usageFor: { range in
                     usageTracker?.flush()
                     return usageStore.totals(in: range)
+                },
+                segmentsFor: { day in
+                    usageTracker?.flush()
+                    return usageStore.segments(onDay: day)
                 }
             )
         }
@@ -104,10 +108,11 @@ final class StatusBarController: NSObject {
     private func presentSnapshots(to path: String) {
         viewModel.reload()
         let store = viewModel.dayStore
+        let usage = viewModel.usageStore
         func stats(_ tab: String) -> AnyView {
             AnyView(StatsView(
                 dayStore: store, preferences: preferences, calendar: calendar,
-                usageFor: { _ in [] }, initialTab: tab
+                usageFor: { _ in [] }, segmentsFor: { usage.segments(onDay: $0) }, initialTab: tab
             ))
         }
         let popoverView = AnyView(PopoverRootView(
@@ -119,6 +124,7 @@ final class StatusBarController: NSObject {
             .init(name: "popover", title: nil, size: NSSize(width: 540, height: 0), view: popoverView),
             .init(name: "stats-day", title: loc("Statistik", "Statistics"), size: NSSize(width: 520, height: 860), view: stats("day")),
             .init(name: "stats-week", title: loc("Statistik", "Statistics"), size: NSSize(width: 520, height: 860), view: stats("week")),
+            .init(name: "stats-activity", title: loc("Statistik", "Statistics"), size: NSSize(width: 560, height: 760), view: stats("activity-week")),
             .init(name: "stats-month", title: loc("Statistik", "Statistics"), size: NSSize(width: 520, height: 860), view: stats("month")),
             .init(name: "settings", title: loc("Einstellungen", "Settings"), size: NSSize(width: 520, height: 900),
                   view: AnyView(SettingsView(preferences: preferences))),
@@ -150,26 +156,38 @@ final class StatusBarController: NSObject {
     private func boundaryFired() {
         viewModel.reload()
         refresh()
-        guard !preferences.trackingPaused,
-              let pending = viewModel.pending,
-              pending.end != lastPromptedEnd else { return }
-        // Muted (call) or an active macOS Focus: stay silent, do NOT mark
-        // as prompted — the next boundary after unmute/focus-end prompts.
-        if preferences.isMuted() { return }
-        if AbsenceRules.isAbsent(day: Date(), in: preferences.absences, calendar: calendar) {
-            return
-        }
+    }
+
+    /// The single gate for the check-in window — called on every boundary
+    /// and from the 10 s tick, so a prompt that waited (rhythm, away,
+    /// active hours, mute, Focus) comes as soon as it is due.
+    private func promptIfDue(now: Date) {
+        guard !preferences.trackingPaused, let pending = viewModel.pending else { return }
+        if preferences.isMuted(now: now) { return }
+        if AbsenceRules.isAbsent(day: now, in: preferences.absences, calendar: calendar) { return }
+        let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        let decision = PromptPolicy.decide(.init(
+            pendingSeconds: pending.duration,
+            everyMinutes: preferences.promptEveryMinutes,
+            secondsSinceLastPrompt: lastPromptAt.map { now.timeIntervalSince($0) },
+            idleSeconds: preferences.skipPromptWhenAway ? IdleClock.seconds() : 0,
+            skipWhenAway: preferences.skipPromptWhenAway,
+            minuteOfDay: minute,
+            activeHours: preferences.activeHoursEnabled
+                ? (preferences.activeHoursStart, preferences.activeHoursEnd) : nil
+        ))
+        guard decision == .prompt else { return }
         if preferences.suppressDuringFocus, isSystemFocusActive() { return }
-        lastPromptedEnd = pending.end
+        lastPromptAt = now
         SoundPlayer.playChime(volume: preferences.chimeVolume)
         // Center-screen prompt — impossible to miss, all Spaces, above
-        // fullscreen. Re-shown (and re-centered) even if already open so
-        // it grabs attention again at every boundary.
+        // fullscreen. Re-shown (and re-centered) at every due prompt.
         if preferences.autoOpenPopover {
             popover.performClose(nil)
             checkinWindowController.show()
         }
     }
+
 
     // MARK: - Status item
 
@@ -178,6 +196,7 @@ final class StatusBarController: NSObject {
         if viewModel.pending == nil, checkinWindowController.isVisible {
             checkinWindowController.close()
         }
+        promptIfDue(now: now)
         checkFazitPrompt(now: now)
         checkFazitCatchup(now: now)
         let pendingBlocks = viewModel.pending.map {

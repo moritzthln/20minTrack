@@ -6,7 +6,14 @@ restores the real data around it."""
 import datetime as dt, json, os, random, shutil, subprocess, uuid
 from zoneinfo import ZoneInfo
 
-TZ = ZoneInfo("Europe/Berlin")
+def local_zone():
+    """The Mac's own time zone — the app renders in it, so the demo must too."""
+    link = os.path.realpath("/etc/localtime")
+    marker = "zoneinfo/"
+    return ZoneInfo(link.split(marker, 1)[1]) if marker in link else ZoneInfo("Europe/Berlin")
+
+
+TZ = local_zone()
 REF = dt.datetime(2001, 1, 1, tzinfo=dt.timezone.utc)
 BASE = os.path.expanduser("~/Library/Application Support/20minTrack")
 DOMAIN = "com.moritzthelen.twentymintrack"
@@ -46,6 +53,39 @@ def weekend_plan(_):
             (21, 40, "no-focus", "YouTube"), (23, 20, "sleep", "")]
 
 
+# Which apps/sites a logged label plausibly ran on — for the Activity tab.
+APPS = {
+    "focus-mma": [("com.apple.dt.Xcode", "Xcode", .55), ("site:github.com", "github.com", .25),
+                  ("com.figma.Desktop", "Figma", .2)],
+    "half-focus": [("com.tinyspeck.slackmacgap", "Slack", .5), ("site:github.com", "github.com", .5)],
+    "calls": [("us.zoom.xos", "zoom.us", 1.0)],
+    "orga": [("com.apple.mail", "Mail", .6), ("notion.id", "Notion", .4)],
+    "no-focus": [("site:youtube.com", "youtube.com", .7), ("site:instagram.com", "instagram.com", .3)],
+}
+
+
+def write_usage(today, anchor):
+    """App segments for the logged work blocks, with small gaps (away)."""
+    for path in sorted(os.listdir(BASE + "/days")):
+        day = path[:10]
+        r = random.Random(day)
+        segments = []
+        for entry in json.load(open(f"{BASE}/days/{path}"))["entries"]:
+            apps = APPS.get(entry["labelID"])
+            if not apps:
+                continue
+            t, end = entry["start"], entry["end"]
+            while t < end - 60:
+                bundle, name, _ = r.choices(apps, weights=[a[2] for a in apps])[0]
+                length = min(end - t, r.uniform(4, 22) * 60)
+                if r.random() > .12:
+                    segments.append({"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
+                                     "start": t, "end": t + length})
+                t += length
+        segments = [s for s in segments if s["end"] <= ts(anchor) or day != str(today)]
+        json.dump(segments, open(f"{BASE}/usage/{day}.json", "w"))
+
+
 def main():
     now = dt.datetime.now(TZ)
     today = now.date()
@@ -76,6 +116,7 @@ def main():
         if day != today:
             data["fazit"] = r.choice(FAZIT)
         json.dump(data, open(f"{BASE}/days/{day}.json", "w"))
+    write_usage(today, anchor)
     segments, t = [], anchor
     for bundle, name, minutes in [("com.apple.dt.Xcode", "Xcode", 17), ("site:github.com", "github.com", 9),
                                   ("com.tinyspeck.slackmacgap", "Slack", 6), ("com.apple.Safari", "Safari", 4),
@@ -83,7 +124,9 @@ def main():
         segments.append({"id": str(uuid.uuid4()).upper(), "bundleID": bundle, "name": name,
                          "start": ts(t), "end": ts(t + dt.timedelta(minutes=minutes))})
         t += dt.timedelta(minutes=minutes)
-    json.dump(segments, open(f"{BASE}/usage/{today}.json", "w"))
+    today_file = f"{BASE}/usage/{today}.json"
+    existing = json.load(open(today_file)) if os.path.exists(today_file) else []
+    json.dump(existing + segments, open(today_file, "w"))
     labels = [
         {"id": "focus-mma", "name": "Focus Work", "colorKey": "green", "archived": False, "goalMinutes": 270},
         {"id": "half-focus", "name": "Half Focus", "colorKey": "yellow", "archived": False},

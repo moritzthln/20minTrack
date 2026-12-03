@@ -14,6 +14,8 @@ final class AppUsageTracker {
     private let preferences: Preferences
     private var current: (id: UUID, segmentBundleID: String, name: String, start: Date)?
     private var frontBundleID: String?
+    /// The open segment was closed because nobody touched the Mac.
+    private var idleClosed = false
     private var heartbeat: Foundation.Timer?
     private var domainPoll: Foundation.Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
@@ -34,6 +36,7 @@ final class AppUsageTracker {
         heartbeat = beat
 
         let poll = Foundation.Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+            self?.checkIdle()
             self?.pollBrowserDomain()
         }
         poll.tolerance = 2
@@ -117,7 +120,7 @@ final class AppUsageTracker {
             closeCurrent(at: date)
         }
         frontBundleID = app?.bundleIdentifier
-        guard !preferences.trackingPaused,
+        guard !preferences.trackingPaused, SnapshotMode.outputPath == nil,
               let app, let bundleID = app.bundleIdentifier,
               bundleID != ownBundleID else { return }
         let identity = segmentIdentity(bundleID: bundleID, appName: app.localizedName ?? bundleID)
@@ -152,6 +155,21 @@ final class AppUsageTracker {
         let now = Date()
         closeCurrent(at: now)
         current = (UUID(), identity.bundleID, identity.name, now)
+    }
+
+    /// No input for 5 minutes = away: the app segment ends where the input
+    /// stopped (an app left frontmost no longer counts). It reopens on the
+    /// first input after that.
+    private func checkIdle() {
+        let idle = IdleClock.seconds()
+        if idle >= PromptPolicy.awayAfterSeconds {
+            guard let open = current else { return }
+            closeCurrent(at: max(open.start, Date().addingTimeInterval(-idle)))
+            idleClosed = true
+        } else if idleClosed {
+            idleClosed = false
+            openFrontmost()
+        }
     }
 
     private func reconcilePause() {

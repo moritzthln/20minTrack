@@ -47,6 +47,14 @@ backs up the real defaults + data dir, writes demo data
 settings off-screen via `SnapshotMode` (`TWENTYMINTRACK_SNAPSHOT=<dir>`),
 strips PNG metadata and always restores the real data (trap on exit).
 Releases: `./release.sh X.Y.Z` (semver; needs entries under CHANGELOG [Unreleased]; bumps Info.plist, tags, publishes ZIP + .sha256). Every user-visible change gets a CHANGELOG [Unreleased] line.
+v8 (user request 2026-12-03, "less forced"): `PromptPolicy` is the single
+prompt gate (rhythm 20/40/60/120 min counted from the last prompt, skip
+while away = 5 min no input, active hours with midnight wrap), driven by
+`StatusBarController.promptIfDue` from boundaries and the 10 s tick;
+`CheckinSpan` + the check-in's "+1 h / +2 h" log ahead past the pending
+end. Statistics → Aktivität (`StatsActivityView`, `ActivityStripView`,
+`ActivityMath`) shows recorded app/site segments; the Timer's activity
+was imported via `Scripts/import_from_timer.py` (missing days only).
 Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Tech stack (do NOT apply the workspace default stack here)
@@ -135,9 +143,9 @@ fixes that, remove the pin in `build.sh` + `test.sh` together.
   - v2 `AppUsageTracker` — frontmost-app recorder: didActivate opens/
     closes segments, sleep/lock close, wake/unlock reopen, 60 s
     heartbeat upsert, `flush()` before usage reads, own app never
-    recorded, `trackingPaused` pauses it. **No input-idle detection**
-    (documented limitation: an app left frontmost counts until
-    lock/sleep)
+    recorded, `trackingPaused` pauses it. Input-idle: after 5 min
+    without input (`IdleClock`) the open segment ends where input
+    stopped and reopens on the next input
   - `Views/` — `TrackerViewModel` (all writes go through it; check-in
     saves fill gaps then advance the anchor; strip edits never move the
     anchor), `PopoverRootView` (checkin/idle/edit/fazit modes + today
@@ -160,5 +168,5 @@ fixes that, remove the pin in `build.sh` + `test.sh` together.
   sounds, export, month view, goals/streaks/heatmaps, sync, hotkeys,
   floating window, auto-prompted Fazit
 - Non-goals v2: automatic sleep window / auto-fill (explicitly rejected
-  by the user), input-idle presence detection, browser-tab domains,
+  by the user), browser-tab domains,
   usage statistics views, multi-day spans in one editor save

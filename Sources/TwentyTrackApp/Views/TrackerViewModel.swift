@@ -146,13 +146,12 @@ final class TrackerViewModel: ObservableObject {
     /// window's end; a shorter span leaves the rest pending on purpose.
     func saveCheckin(
         from: Date, to: Date? = nil, labelID: String,
-        secondLabelID: String? = nil, text: String
+        secondLabelID: String? = nil, text: String, extendMinutes: Int = 0
     ) {
-        guard let pending else { return }
-        let start = min(max(from, pending.start), pending.end)
-        let end = min(max(to ?? pending.end, pending.start), pending.end)
-        guard start < end else { return }
-        let range = DateInterval(start: start, end: end)
+        guard let pending,
+              let range = CheckinSpan.range(
+                  from: from, to: to, pending: pending, extendMinutes: extendMinutes
+              ) else { return }
         let blocked = entriesAround(range).map { DateInterval(start: $0.start, end: $0.end) }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         for gap in GapFill.gaps(in: range, blocked: blocked) {

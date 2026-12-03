@@ -65,7 +65,8 @@ Es gibt drei übliche Arten, Zeit auf dem Mac zu tracken — und jede hat eine L
 - **Ehrliche Statistik** — Tag, Woche, Monat, Jahr: Fokuszeit, Fokus-Quote, Ablenkung, Balken pro Label, klickbare Tagesstreifen zum Nachtragen. Ab vorgestern zählt Unerfasstes als Ablenkung.
 - **Tagesziele** pro Label (z. B. 4 h 30 min Fokus, 8 h Schlaf) mit Fortschrittsbalken.
 - **Tagesfazit** — Erinnerung am Abend; verpasst, kommt morgens um 9:30 noch einmal.
-- **Rücksichtsvoll** — still bei macOS-Fokus, Stummschalten für Calls (20 min / 1 h / 2 h / bis morgen), geplante Abwesenheiten (Urlaub) ohne Abfragen.
+- **Rücksichtsvoll und so entspannt, wie du willst** — still bei macOS-Fokus, Stummschalten für Calls, geplante Abwesenheiten (Urlaub). Statt alle 20 Minuten auch alle 40 min, 1 h oder 2 h fragen, nicht fragen, wenn du nicht am Mac bist, nur zu deinen Arbeitszeiten, oder mit „+1 h / +2 h" direkt vorab eintragen. Das Raster bleibt 20 Minuten, nichts wird automatisch ausgefüllt.
+- **Aktivität** — ein eigener Tab zeigt, was wirklich am Mac lief: Apps und Websites als Zeitleiste, direkt unter dem, was du eingetragen hast, pro Tag oder Woche.
 - **Zweisprachig** — Deutsch und Englisch, folgt der Systemsprache, in den Einstellungen umschaltbar.
 
 <table>

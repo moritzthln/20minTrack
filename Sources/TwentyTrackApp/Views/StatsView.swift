@@ -8,11 +8,12 @@ struct StatsView: View {
     let preferences: Preferences
     let calendar: Calendar
     let usageFor: (DateInterval) -> [AppUsageTotal]
+    var segmentsFor: (Date) -> [AppUsageSegment] = { _ in [] }
     /// Tab raw value to open on (snapshot mode); nil = Day.
     var initialTab: String?
 
     private enum Tab: String, CaseIterable {
-        case day, week, month, year
+        case day, week, month, year, activity
 
         var title: String {
             switch self {
@@ -20,6 +21,7 @@ struct StatsView: View {
             case .week: return loc("Woche", "Week")
             case .month: return loc("Monat", "Month")
             case .year: return loc("Jahr", "Year")
+            case .activity: return loc("Aktivität", "Activity")
             }
         }
     }
@@ -35,7 +37,7 @@ struct StatsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 320)
+            .frame(maxWidth: 420)
             switch tab {
             case .day:
                 StatsDayView(
@@ -48,12 +50,18 @@ struct StatsView: View {
                 StatsMonthView(dayStore: dayStore, preferences: preferences, calendar: calendar)
             case .year:
                 StatsYearView(dayStore: dayStore, preferences: preferences, calendar: calendar)
+            case .activity:
+                StatsActivityView(
+                    dayStore: dayStore, preferences: preferences,
+                    calendar: calendar, segmentsFor: segmentsFor,
+                    startInWeekMode: initialTab == "activity-week"
+                )
             }
         }
         .padding(16)
         .frame(minWidth: 480, minHeight: 540)
         .onAppear {
-            if let initialTab, let start = Tab(rawValue: initialTab) { tab = start }
+            if let initialTab, let start = Tab(rawValue: initialTab.replacingOccurrences(of: "-week", with: "")) { tab = start }
         }
     }
 }

@@ -82,7 +82,14 @@ struct CheckinWindowRootView: View {
                             onDone()
                         }
                     },
-                    onPostpone: onDone
+                    onPostpone: onDone,
+                    onSaveAhead: { from, labelID, secondLabelID, text, minutes in
+                        model.saveCheckin(
+                            from: from, labelID: labelID, secondLabelID: secondLabelID,
+                            text: text, extendMinutes: minutes
+                        )
+                        if model.pending == nil { onDone() }
+                    }
                 )
             } else {
                 HStack(spacing: 8) {
