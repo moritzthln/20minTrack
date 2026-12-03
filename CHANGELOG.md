@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
 ### Added
 - Relaxed check-ins (Settings → Check-in rhythm): ask every 20 min, 40 min, 1 h or 2 h; optionally not while you're away from the Mac (one question for the whole time on return); optionally only within your working hours. Defaults stay as before.
 - "+1 h / +2 h" in the check-in: save and log that label ahead, so you're not asked during that time.
@@ -60,7 +62,8 @@ First public release.
 - English and German UI.
 - Universal binary (Apple Silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/moritzthln/20minTrack/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/moritzthln/20minTrack/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/moritzthln/20minTrack/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/moritzthln/20minTrack/releases/tag/v1.1.1
