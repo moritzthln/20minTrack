@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-03
+
 ### Added
 - Label suggestion from activity: the check-in preselects the label you usually pick for the apps you used ("Suggested because of Xcode"). Learned locally from the last three weeks; nothing is saved until you press Return; can be turned off.
 - Weekly review on Sunday evening (missed: Monday): the week next to the week before, your daily reviews and a field for the week's review — also editable in Statistics → Week.
@@ -70,7 +72,8 @@ First public release.
 - English and German UI.
 - Universal binary (Apple Silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/moritzthln/20minTrack/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/moritzthln/20minTrack/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/moritzthln/20minTrack/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/moritzthln/20minTrack/compare/v1.1.1...v1.2.0
