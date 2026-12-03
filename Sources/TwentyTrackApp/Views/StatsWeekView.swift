@@ -55,9 +55,10 @@ struct StatsWeekView: View {
     private func dayAttribution(_ day: Date) -> (totals: [String: TimeInterval], untracked: TimeInterval)? {
         let now = Date()
         guard day <= now else { return nil }
+        let shown = dayStore.shown(day, preferences)
         return DayAttribution.totals(
-            day: day, entries: entriesByDay[day] ?? [], now: now,
-            calendar: calendar, distractionLabelID: "no-focus",
+            day: shown.day, entries: entriesByDay[day] ?? [], now: now,
+            calendar: shown.calendar, distractionLabelID: "no-focus",
             isAbsent: isAbsent(day)
         )
     }
@@ -253,10 +254,10 @@ struct StatsWeekView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 22, alignment: .leading)
                     DayStripView(
-                        day: day,
+                        day: dayStore.shown(day, preferences).day,
                         entries: entries,
                         labelsByID: labelsByID,
-                        calendar: calendar,
+                        calendar: dayStore.shown(day, preferences).calendar,
                         now: calendar.isDate(day, inSameDayAs: Date()) ? Date() : nil,
                         height: 14
                     )

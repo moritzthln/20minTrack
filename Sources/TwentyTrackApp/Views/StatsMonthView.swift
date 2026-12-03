@@ -48,9 +48,10 @@ struct StatsMonthView: View {
         for day in monthDays where day <= now {
             let entries = entriesByDay[day] ?? []
             guard !entries.isEmpty else { continue }
+            let shown = dayStore.shown(day, preferences)
             let result = DayAttribution.totals(
-                day: day, entries: entries, now: now,
-                calendar: calendar, distractionLabelID: "no-focus",
+                day: shown.day, entries: entries, now: now,
+                calendar: shown.calendar, distractionLabelID: "no-focus",
                 isAbsent: AbsenceRules.isAbsent(
                     day: day, in: preferences.absences, calendar: calendar
                 )

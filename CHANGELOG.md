@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Label suggestion from activity: the check-in preselects the label you usually pick for the apps you used ("Suggested because of Xcode"). Learned locally from the last three weeks; nothing is saved until you press Return; can be turned off.
+- Weekly review on Sunday evening (missed: Monday): the week next to the week before, your daily reviews and a field for the week's review — also editable in Statistics → Week.
+- Days remember the time zone they were recorded in, so statistics stay right while traveling. Settings → Time zone chooses the zone for older days.
+
+### Changed
+- Pausing always ends: 1 hour, until tomorrow or 1 week at most, then tracking resumes on its own. An old open-ended pause ends with this update.
+
 ## [1.3.0] - 2026-12-03
 
 ### Added

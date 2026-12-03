@@ -125,9 +125,10 @@ struct WeekReviewView: View {
         var untracked: TimeInterval = 0
         let now = Date()
         for day in days where day <= now {
+            let shown = dayStore.shown(day, preferences)
             let result = DayAttribution.totals(
-                day: day, entries: dayStore.entries(onDay: day), now: now,
-                calendar: calendar, distractionLabelID: "no-focus",
+                day: shown.day, entries: dayStore.entries(onDay: day), now: now,
+                calendar: shown.calendar, distractionLabelID: "no-focus",
                 isAbsent: AbsenceRules.isAbsent(day: day, in: preferences.absences, calendar: calendar)
             )
             for (id, seconds) in result.totals { totals[id, default: 0] += seconds }

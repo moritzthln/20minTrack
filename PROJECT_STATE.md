@@ -88,6 +88,10 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 ## Recently Done
 
+- 2026-12-03 (v1.4.0): pause expiry (max 1 week; Moritz' October pause
+  ended), label suggestion from activity, weekly review, per-day time
+  zones (Moritz: older days = Europe/Berlin). Voice Fazit skipped.
+
 - 2026-12-03: Relaxed check-ins (rhythm, skip while away, active hours,
   +1 h/+2 h ahead), idle-aware usage recording, Statistics → Aktivität,
   Timer activity imported (39 missing days). Note: Moritz' tracking was

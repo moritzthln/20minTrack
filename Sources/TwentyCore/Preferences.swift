@@ -31,6 +31,7 @@ public final class Preferences {
         case activeHoursEnd
         case suggestFromActivity
         case weekReviewEnabled
+        case legacyZoneIdentifier
     }
 
     // MARK: - Labels
@@ -226,6 +227,13 @@ public final class Preferences {
             return Self.promptRhythms.contains(stored) ? stored : 20
         }
         set { defaults.set(newValue, forKey: Key.promptEveryMinutes.rawValue) }
+    }
+
+    /// Zone for days recorded before zones were stored per day; nil = the
+    /// Mac's current zone (the old behavior).
+    public var legacyZone: TimeZone? {
+        get { defaults.string(forKey: Key.legacyZoneIdentifier.rawValue).flatMap(TimeZone.init(identifier:)) }
+        set { defaults.set(newValue?.identifier, forKey: Key.legacyZoneIdentifier.rawValue) }
     }
 
     /// Weekly review on Sunday evening (missed: Monday). Default on.
