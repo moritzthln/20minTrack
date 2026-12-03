@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-03
+
 ### Fixed
 - The Statistics/Settings window was titled "Untitled"; it now shows the selected tab.
 
@@ -82,7 +84,8 @@ First public release.
 - English and German UI.
 - Universal binary (Apple Silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/moritzthln/20minTrack/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/moritzthln/20minTrack/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/moritzthln/20minTrack/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/moritzthln/20minTrack/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/moritzthln/20minTrack/compare/v1.2.1...v1.3.0
