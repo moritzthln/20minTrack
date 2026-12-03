@@ -35,15 +35,12 @@ struct StatsDayView: View {
         calendar.isDate(day, inSameDayAs: Date())
     }
 
-    /// The day in the zone it was recorded in (see DayZones).
-    private var shown: (day: Date, calendar: Calendar) { dayStore.shown(day, preferences) }
-
     /// Totals plus the leftover "Nicht erfasst" — on settled days
     /// (older than yesterday) gaps count as Ablenkung.
     private var attribution: (totals: [String: TimeInterval], untracked: TimeInterval) {
         DayAttribution.totals(
-            day: shown.day, entries: entries, now: Date(),
-            calendar: shown.calendar, distractionLabelID: "no-focus",
+            day: day, entries: entries, now: Date(),
+            calendar: calendar, distractionLabelID: "no-focus",
             isAbsent: AbsenceRules.isAbsent(
                 day: day, in: preferences.absences, calendar: calendar
             )
@@ -190,7 +187,7 @@ struct StatsDayView: View {
             )
         } label: {
             HStack(spacing: 6) {
-                Text("\(TimeFormatting.clock(row.start, calendar: shown.calendar))–\(TimeFormatting.clock(row.end, calendar: shown.calendar))")
+                Text("\(TimeFormatting.clock(row.start, calendar: calendar))–\(TimeFormatting.clock(row.end, calendar: calendar))")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .frame(width: 88, alignment: .leading)
@@ -251,10 +248,10 @@ struct StatsDayView: View {
     private var stripSection: some View {
         VStack(spacing: 2) {
             DayStripView(
-                day: shown.day,
+                day: day,
                 entries: entries,
                 labelsByID: labelsByID,
-                calendar: shown.calendar,
+                calendar: calendar,
                 now: isToday ? Date() : nil,
                 height: 26,
                 onSelect: { interval in

@@ -31,7 +31,6 @@ public final class Preferences {
         case activeHoursEnd
         case suggestFromActivity
         case weekReviewEnabled
-        case legacyZoneIdentifier
         case activitySites
     }
 
@@ -247,13 +246,6 @@ public final class Preferences {
         if let range = host.range(of: "://") { host = String(host[range.upperBound...]) }
         host = String(host.prefix { $0 != "/" && $0 != "?" && $0 != "#" })
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-    }
-
-    /// Zone for days recorded before zones were stored per day; nil = the
-    /// Mac's current zone (the old behavior).
-    public var legacyZone: TimeZone? {
-        get { defaults.string(forKey: Key.legacyZoneIdentifier.rawValue).flatMap(TimeZone.init(identifier:)) }
-        set { defaults.set(newValue?.identifier, forKey: Key.legacyZoneIdentifier.rawValue) }
     }
 
     /// Weekly review on Sunday evening (missed: Monday). Default on.

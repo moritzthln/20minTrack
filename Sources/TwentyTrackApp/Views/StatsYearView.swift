@@ -167,10 +167,9 @@ struct StatsYearView: View {
                 let month = calendar.component(.month, from: cursor)
                 // Settled days' gaps count as Ablenkung (same rule as the
                 // other tabs), empty days are skipped entirely.
-                let shown = dayStore.shown(cursor, preferences)
                 let attributed = DayAttribution.totals(
-                    day: shown.day, entries: entries, now: Date(),
-                    calendar: shown.calendar, distractionLabelID: "no-focus",
+                    day: cursor, entries: entries, now: Date(),
+                    calendar: calendar, distractionLabelID: "no-focus",
                     isAbsent: AbsenceRules.isAbsent(
                         day: cursor, in: preferences.absences, calendar: calendar
                     )
