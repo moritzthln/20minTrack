@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var suppressFocus = true
     @State private var fazitEnabled = true
     @State private var fazitMinute = 1290
+    @State private var weekReviewEnabled = true
     @State private var absences: [Absence] = []
     @State private var newAbsenceName = loc("Urlaub", "Vacation")
     @State private var newAbsenceStart = Date()
@@ -241,6 +242,17 @@ struct SettingsView: View {
                 .fixedSize()
                 .disabled(!fazitEnabled)
             }
+            Toggle(loc("Sonntags Wochenrückblick", "Weekly review on Sunday"), isOn: Binding(
+                get: { weekReviewEnabled },
+                set: { value in
+                    weekReviewEnabled = value
+                    preferences.weekReviewEnabled = value
+                }
+            ))
+            .help(loc(
+                "Zur Abend-Uhrzeit: die Woche im Vergleich zur Vorwoche und ein Feld für dein Wochenfazit. Verpasst? Dann Montag.",
+                "At the evening time: the week next to the week before, plus a field for your weekly review. Missed? Then on Monday."
+            ))
             Toggle(loc("Tracking pausieren", "Pause tracking"), isOn: Binding(
                 get: { trackingPaused },
                 set: { value in
@@ -397,6 +409,7 @@ struct SettingsView: View {
         suppressFocus = preferences.suppressDuringFocus
         fazitEnabled = preferences.fazitPromptEnabled
         fazitMinute = preferences.fazitPromptMinute
+        weekReviewEnabled = preferences.weekReviewEnabled
         absences = preferences.absences
         languageChoice = UserDefaults.standard.string(forKey: languageOverrideKey) ?? "system"
         loginEnabled = LaunchAtLogin.isEnabled

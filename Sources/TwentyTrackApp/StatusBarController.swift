@@ -22,6 +22,8 @@ final class StatusBarController: NSObject {
     private let fazitWindowController: FazitWindowController
     /// The day the evening Fazit prompt already fired (or was settled).
     private var lastFazitPromptDay: Date?
+    /// The day the weekly review already asked (or was settled).
+    private var lastWeekReviewDay: Date?
     /// The day the morning catch-up already fired (or was settled).
     private var lastFazitCatchupDay: Date?
 
@@ -206,6 +208,7 @@ final class StatusBarController: NSObject {
             NotificationCenter.default.post(name: .trackerSettingsChanged, object: nil)
         }
         promptIfDue(now: now)
+        checkWeekReview(now: now)
         checkFazitPrompt(now: now)
         checkFazitCatchup(now: now)
         let pendingBlocks = viewModel.pending.map {
@@ -228,6 +231,35 @@ final class StatusBarController: NSObject {
 
     /// Evening reminder: once per day after the configured time, only
     /// while today's Fazit is still empty; respects mute and Focus.
+    /// Sunday evening (missed: Monday) — the week in review. On Sunday it
+    /// replaces the daily evening prompt and carries today's Fazit.
+    private func checkWeekReview(now: Date) {
+        guard preferences.weekReviewEnabled,
+              !preferences.trackingPaused,
+              !preferences.isMuted(now: now),
+              !AbsenceRules.isAbsent(day: now, in: preferences.absences, calendar: calendar)
+        else { return }
+        let today = calendar.startOfDay(for: now)
+        guard lastWeekReviewDay != today else { return }
+        let store = viewModel.dayStore
+        guard let monday = WeekReview.dueWeek(
+            now: now, calendar: calendar, eveningMinute: preferences.fazitPromptMinute,
+            hasReview: { store.weekReview(weekOf: $0) != nil },
+            hasEntries: { monday in
+                StatsMath.weekDays(containing: monday, calendar: self.calendar)
+                    .contains { !store.entries(onDay: $0).isEmpty }
+            }
+        ) else { return }
+        if preferences.suppressDuringFocus, isSystemFocusActive() { return }
+        lastWeekReviewDay = today
+        let isSunday = calendar.component(.weekday, from: now) == 1
+        // One window at a time: Sunday it replaces the daily prompt,
+        // Monday the Fazit catch-up (the week view shows the daily reviews).
+        if isSunday { lastFazitPromptDay = today } else { lastFazitCatchupDay = today }
+        SoundPlayer.playChime(volume: preferences.chimeVolume)
+        fazitWindowController.show(weekReviewFor: monday, includeTodayFazit: isSunday)
+    }
+
     private func checkFazitPrompt(now: Date) {
         guard preferences.fazitPromptEnabled,
               !preferences.trackingPaused,

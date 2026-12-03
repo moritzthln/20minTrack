@@ -14,6 +14,8 @@ struct StatsWeekView: View {
     /// label's bars with its goal line.
     @State private var chartLabelID = "all"
     @State private var chartIncludesSleep = false
+    @State private var weekReviewDraft = ""
+    @State private var savedWeekReview = ""
 
     private var weekDays: [Date] {
         StatsMath.weekDays(containing: anchorDay, calendar: calendar)
@@ -173,6 +175,7 @@ struct StatsWeekView: View {
             fazitByDay[day].map { (day: day, text: $0) }
         }
         return VStack(alignment: .leading, spacing: 4) {
+            weekReviewSection
             if !fazite.isEmpty {
                 Text(loc("Fazite", "Reviews"))
                     .font(.caption)
@@ -189,6 +192,26 @@ struct StatsWeekView: View {
                 }
             }
         }
+    }
+
+    /// The week's own review — written in the Sunday window, editable here.
+    private var weekReviewSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(loc("Wochenfazit", "Weekly review")).font(.caption).foregroundStyle(.secondary)
+            NotesEditor(text: $weekReviewDraft, font: .body, placeholder: loc("Wie war die Woche?", "How was the week?"))
+                .frame(height: 60)
+            if weekReviewDraft != savedWeekReview {
+                HStack {
+                    Spacer()
+                    Button(loc("Wochenfazit speichern", "Save weekly review")) {
+                        dayStore.setWeekReview(weekReviewDraft, weekOf: anchorDay)
+                        savedWeekReview = weekReviewDraft
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding(.bottom, 8)
     }
 
     private var header: some View {
@@ -284,6 +307,8 @@ struct StatsWeekView: View {
         fazitByDay = weekDays.reduce(into: [:]) { result, day in
             result[day] = dayStore.fazit(onDay: day)
         }
+        savedWeekReview = dayStore.weekReview(weekOf: anchorDay) ?? ""
+        weekReviewDraft = savedWeekReview
     }
 }
 

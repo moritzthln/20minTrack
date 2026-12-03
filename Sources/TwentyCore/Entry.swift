@@ -25,6 +25,8 @@ public struct Entry: Codable, Equatable, Identifiable {
 struct DayFile: Codable {
     var entries: [Entry]
     var fazit: String?
+    /// Weekly review, stored in the file of the week's Monday.
+    var weekReview: String?
 
-    static let empty = DayFile(entries: [], fazit: nil)
+    static let empty = DayFile(entries: [], fazit: nil, weekReview: nil)
 }

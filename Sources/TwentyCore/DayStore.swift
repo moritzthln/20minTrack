@@ -59,6 +59,24 @@ public final class DayStore {
         load(day: date).fazit
     }
 
+    /// The weekly review of the ISO week containing `date`.
+    public func weekReview(weekOf date: Date) -> String? {
+        load(day: weekStart(date)).weekReview
+    }
+
+    /// Empty or whitespace-only text clears it.
+    public func setWeekReview(_ text: String?, weekOf date: Date) {
+        let monday = weekStart(date)
+        var file = load(day: monday)
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        file.weekReview = (trimmed?.isEmpty ?? true) ? nil : trimmed
+        save(file, day: monday)
+    }
+
+    private func weekStart(_ date: Date) -> Date {
+        StatsMath.weekDays(containing: date, calendar: calendar).first ?? calendar.startOfDay(for: date)
+    }
+
     /// Empty or whitespace-only text clears the Fazit.
     public func setFazit(_ text: String?, onDay date: Date) {
         var file = load(day: date)

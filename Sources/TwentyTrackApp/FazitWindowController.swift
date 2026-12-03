@@ -41,10 +41,26 @@ final class FazitWindowController {
         )
     }
 
+    /// Weekly review for the week starting `monday`; on Sunday it also
+    /// carries today's daily review.
+    func show(weekReviewFor monday: Date, includeTodayFazit: Bool) {
+        present(
+            title: loc("Wochenrückblick", "Weekly review"),
+            rootView: AnyView(WeekReviewView(
+                dayStore: viewModel.dayStore, preferences: viewModel.preferences,
+                calendar: viewModel.calendar, monday: monday,
+                includeTodayFazit: includeTodayFazit,
+                onDone: { [weak self] in self?.window?.orderOut(nil) }
+            ))
+        )
+    }
+
     private func present(title: String, rootView: AnyView) {
         let window = ensureWindow()
         window.title = title
-        window.contentView = NSHostingView(rootView: rootView)
+        let hosting = NSHostingView(rootView: rootView)
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
         window.center()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)

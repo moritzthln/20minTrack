@@ -30,6 +30,7 @@ public final class Preferences {
         case activeHoursStart
         case activeHoursEnd
         case suggestFromActivity
+        case weekReviewEnabled
     }
 
     // MARK: - Labels
@@ -225,6 +226,12 @@ public final class Preferences {
             return Self.promptRhythms.contains(stored) ? stored : 20
         }
         set { defaults.set(newValue, forKey: Key.promptEveryMinutes.rawValue) }
+    }
+
+    /// Weekly review on Sunday evening (missed: Monday). Default on.
+    public var weekReviewEnabled: Bool {
+        get { defaults.object(forKey: Key.weekReviewEnabled.rawValue) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.weekReviewEnabled.rawValue) }
     }
 
     /// Preselect the label usually picked for the apps in front (default on;
