@@ -94,8 +94,11 @@ Set a goal per label (*4 h 30 min focus*, *8 h sleep*) and watch progress bars f
 ### 🌙 Daily review
 An evening reminder for a short *Fazit* of the day. Missed it? You're asked once more the next morning.
 
-### 🔕 Respectful
-Silent during macOS Focus modes, timed mute for calls (20 min / 1 h / 2 h / until tomorrow), planned absences for vacations — no prompts, no fake "distraction".
+### 🔕 Respectful — and as relaxed as you want
+Silent during macOS Focus modes, timed mute for calls, planned absences for vacations. Not a fan of every 20 minutes? Let it ask every 40 min, 1 h or 2 h, skip asking while you're away from the Mac, limit it to your working hours, or log *"the next 2 h"* in one go. The grid stays 20 minutes, and nothing is ever filled in for you.
+
+### 📈 Activity
+A separate tab shows what actually ran on your Mac — apps and websites on a timeline, right under what you logged, per day or week.
 
 </td>
 </tr>
@@ -109,6 +112,14 @@ Silent during macOS Focus modes, timed mute for calls (20 min / 1 h / 2 h / unti
 <tr>
 <td align="center"><sub><b>Week</b> — goals, trend per label, every block of every day</sub></td>
 <td align="center"><sub><b>Day</b> — totals, goals, timeline and merged entries</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/stats-activity.png" alt="Activity tab: apps and websites per day on a timeline, with time and share"></td>
+<td width="50%"><img src="docs/images/checkin.png" alt="Check-in window with +1 h / +2 h to log ahead"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Activity</b> — what ran on the Mac, day or week</sub></td>
+<td align="center"><sub><b>Check-in</b> — one keystroke, or log the next 1–2 h ahead</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/popover.png" alt="Menu bar popover with check-in, today's strip and daily notes"></td>
@@ -195,7 +206,7 @@ Everything stays on your Mac. No account, no cloud, no analytics, no network req
 
 **Calendar hints are optional** (Settings → Calendar): with your permission, events overlapping a block are shown in the check-in as a reminder. Read-only, nothing leaves your Mac, and events never become entries on their own.
 
-The usage list records which app is frontmost. For Safari, Chrome and Arc it can also show the website domain — macOS asks once per browser for permission, and you can simply decline. The data files are plain JSON, so they're easy to back up, sync yourself, or analyze.
+The usage list records which app is frontmost; after 5 minutes without keyboard or mouse input nothing counts. Coming from the [Timer](https://github.com/moritzthln/focus-timer-mac) app? `python3 Scripts/import_from_timer.py` copies its recorded activity over (only for days 20minTrack has none of its own). For Safari, Chrome and Arc it can also show the website domain — macOS asks once per browser for permission, and you can simply decline. The data files are plain JSON, so they're easy to back up, sync yourself, or analyze.
 
 <details>
 <summary><b>Uninstall</b></summary>

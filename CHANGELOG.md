@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Relaxed check-ins (Settings → Check-in rhythm): ask every 20 min, 40 min, 1 h or 2 h; optionally not while you're away from the Mac (one question for the whole time on return); optionally only within your working hours. Defaults stay as before.
+- "+1 h / +2 h" in the check-in: save and log that label ahead, so you're not asked during that time.
+- Activity tab in Statistics: apps and websites on a day timeline under what you logged, or as a week, with time and share per app.
+- `Scripts/import_from_timer.py`: imports activity recorded by the Timer app for days 20minTrack has none of its own.
+
+### Changed
+- App time stops counting after 5 minutes without keyboard or mouse input (before, an app left in front counted until the screen locked).
+
 ## [1.2.1] - 2026-10-02
 
 ### Removed

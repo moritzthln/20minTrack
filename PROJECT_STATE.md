@@ -43,8 +43,6 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 - UI not visually inspected (headless session): views verified by
   build + launch; core logic unit-tested (67)
-- Usage recorder has no input-idle detection (documented v2 non-goal):
-  an app left frontmost counts until screen lock / sleep
 - DST fall-back hour (once a year): repeated wall times floor to the
   first occurrence — the repeated hour prompts late (at 03:00) as one
   collected check-in; absolute-time accounting stays correct (review
@@ -89,6 +87,11 @@ cheap nits hardened. 68 unit tests green. Installed to
   (user pointed at Timer as the reference)
 
 ## Recently Done
+
+- 2026-12-03: Relaxed check-ins (rhythm, skip while away, active hours,
+  +1 h/+2 h ahead), idle-aware usage recording, Statistics → Aktivität,
+  Timer activity imported (39 missing days). Note: Moritz' tracking was
+  paused since 2026-10-17 (trackingPaused = true) — left as is.
 
 - v1.2.0: issues #1–#4 (notes surface, day-strip hover, single week chart
   with All-labels default, unified Statistics/Settings window, calendar

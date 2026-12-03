@@ -20,6 +20,9 @@ struct CheckinView: View {
         _ secondLabelID: String?, _ text: String
     ) -> Void
     let onPostpone: () -> Void
+    /// "…and the next 1 h / 2 h": save and keep that label running past
+    /// the pending end, so the next check-ins skip that time.
+    var onSaveAhead: ((_ from: Date, _ labelID: String, _ secondLabelID: String?, _ text: String, _ minutes: Int) -> Void)?
 
     @State private var fromDate = Date.distantPast
     @State private var toDate = Date.distantFuture
@@ -103,6 +106,10 @@ struct CheckinView: View {
                     .keyboardShortcut(.cancelAction)
                     .help(loc("Esc — fragt beim nächsten Check-in wieder mit ab", "Esc — will be asked again at the next check-in"))
                 Spacer()
+                if onSaveAhead != nil, effectiveTo == pending.end {
+                    aheadButton(minutes: 60)
+                    aheadButton(minutes: 120)
+                }
                 Button(loc("Speichern", "Save")) { save() }
                     .buttonStyle(.borderedProminent)
                     .disabled(selection.isEmpty)
@@ -197,6 +204,23 @@ struct CheckinView: View {
             effectiveFrom, effectiveTo, primary,
             selection.count > 1 ? selection[1] : nil, text
         )
+        text = ""
+        selection = validPreselect.map { [$0] } ?? []
+    }
+
+    private func aheadButton(minutes: Int) -> some View {
+        Button("+\(minutes / 60) h") { saveAhead(minutes: minutes) }
+            .buttonStyle(PillButtonStyle())
+            .disabled(selection.isEmpty)
+            .help(loc(
+                "Speichern und auch für die nächsten \(minutes / 60) h eintragen — so lange wird nicht gefragt",
+                "Save and also log the next \(minutes / 60) h — no check-in during that time"
+            ))
+    }
+
+    private func saveAhead(minutes: Int) {
+        guard let primary = selection.first, let onSaveAhead else { return }
+        onSaveAhead(effectiveFrom, primary, selection.count > 1 ? selection[1] : nil, text, minutes)
         text = ""
         selection = validPreselect.map { [$0] } ?? []
     }

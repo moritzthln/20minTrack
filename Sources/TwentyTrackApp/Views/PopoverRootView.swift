@@ -67,7 +67,13 @@ struct PopoverRootView: View {
                             secondLabelID: secondLabelID, text: text
                         )
                     },
-                    onPostpone: onClosePopover
+                    onPostpone: onClosePopover,
+                    onSaveAhead: { from, labelID, secondLabelID, text, minutes in
+                        model.saveCheckin(
+                            from: from, labelID: labelID, secondLabelID: secondLabelID,
+                            text: text, extendMinutes: minutes
+                        )
+                    }
                 )
             } else {
                 IdleView(calendar: model.calendar, paused: model.preferences.trackingPaused)

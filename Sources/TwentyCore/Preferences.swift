@@ -23,6 +23,11 @@ public final class Preferences {
         case absences
         case calendarHintsEnabled
         case calendarIDs
+        case promptEveryMinutes
+        case skipPromptWhenAway
+        case activeHoursEnabled
+        case activeHoursStart
+        case activeHoursEnd
     }
 
     // MARK: - Labels
@@ -180,6 +185,46 @@ public final class Preferences {
     }
 
     /// Suppress prompts while a macOS Focus mode is active (default on).
+    /// How often the check-in window asks: 20 (default, every block), 40,
+    /// 60 or 120 minutes. The grid itself stays 20 minutes.
+    public static let promptRhythms = [20, 40, 60, 120]
+
+    public var promptEveryMinutes: Int {
+        get {
+            let stored = defaults.integer(forKey: Key.promptEveryMinutes.rawValue)
+            return Self.promptRhythms.contains(stored) ? stored : 20
+        }
+        set { defaults.set(newValue, forKey: Key.promptEveryMinutes.rawValue) }
+    }
+
+    /// Don't ask while the user is away from the Mac (no input for 5 min);
+    /// ask once on return instead.
+    public var skipPromptWhenAway: Bool {
+        get { defaults.bool(forKey: Key.skipPromptWhenAway.rawValue) }
+        set { defaults.set(newValue, forKey: Key.skipPromptWhenAway.rawValue) }
+    }
+
+    /// Only ask within these hours (minute of day, end may wrap midnight).
+    public var activeHoursEnabled: Bool {
+        get { defaults.bool(forKey: Key.activeHoursEnabled.rawValue) }
+        set { defaults.set(newValue, forKey: Key.activeHoursEnabled.rawValue) }
+    }
+
+    public var activeHoursStart: Int {
+        get { minute(Key.activeHoursStart, default: 480) }
+        set { defaults.set(min(max(newValue, 0), 1439), forKey: Key.activeHoursStart.rawValue) }
+    }
+
+    public var activeHoursEnd: Int {
+        get { minute(Key.activeHoursEnd, default: 1320) }
+        set { defaults.set(min(max(newValue, 0), 1439), forKey: Key.activeHoursEnd.rawValue) }
+    }
+
+    private func minute(_ key: Key, default fallback: Int) -> Int {
+        guard defaults.object(forKey: key.rawValue) != nil else { return fallback }
+        return min(max(defaults.integer(forKey: key.rawValue), 0), 1439)
+    }
+
     /// Show overlapping calendar events in the check-in (opt-in — needs
     /// calendar access).
     public var calendarHintsEnabled: Bool {
