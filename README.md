@@ -166,7 +166,7 @@ cd 20minTrack
 ./build.sh        # universal release build, installed to /Applications
 ```
 
-Needs the Xcode Command Line Tools (`xcode-select --install`).
+Needs Xcode (free on the App Store). On macOS 26 and older the Command Line Tools (`xcode-select --install`) are enough.
 
 ## How it works
 

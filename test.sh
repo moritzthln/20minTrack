@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Runs the test suite on the SAME toolchain build.sh uses (CLT pin) —
-# one standard for everything until the Xcode 26 SDK popover bug is
-# fixed (then remove the pin here AND in build.sh together).
+# Runs the test suite on the SAME toolchain build.sh uses (keep the
+# toolchain block below identical to the one in build.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Library/Developer/CommandLineTools ]; then
-  export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Developer ] \
+   && [ ! -x "$(xcode-select -p 2>/dev/null)/usr/bin/xcodebuild" ]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
 swift run -q TwentyTrackTestRunner

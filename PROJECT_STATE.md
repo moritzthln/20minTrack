@@ -55,6 +55,14 @@ cheap nits hardened. 68 unit tests green. Installed to
 
 ## Recent Decisions
 
+- 2026-12-11: Toolchain standard is Xcode now (was: Command Line Tools
+  pin). On macOS 27 the CLT lack the SwiftUI macro plugin and cannot build
+  the app; build.sh + test.sh switch to Xcode by themselves, and product
+  paths come from `--show-bin-path` (Swift 6.4 moved them). Verified on
+  Xcode 27.2: 140 tests green, universal build installed. Open: popover
+  position on the 27 SDK not yet checked by eye (the reason for the old
+  pin).
+
 - 2026-08-09 (v3): Skip is gone — "Später" only closes the popover; the
   anchor moves exclusively through saving (or AnchorAdvance over
   manually covered blocks). The lookback cap (start of yesterday)

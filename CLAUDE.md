@@ -80,7 +80,7 @@ Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Tech stack (do NOT apply the workspace default stack here)
 
-- Swift (5.10+; machine has full Xcode with Swift 6.3 since 2026-08-09),
+- Swift (5.10+; machine has Xcode 27.2 with Swift 6.4 since 2026-12-11),
   SwiftUI views inside an AppKit shell (NSStatusItem + NSPopover +
   NSWindow), menu-bar-only (`LSUIElement`)
 - Swift Package Manager only — **no Xcode project**; built via `build.sh`
@@ -93,22 +93,25 @@ Sibling of `~/AI/Tools/focus-timer-mac` — same house style.
 
 ## Commands
 
-**One toolchain standard: Command Line Tools** (both scripts pin
-`DEVELOPER_DIR`). The machine also has Xcode 26 — do NOT build the app
-with it: its SDK displaces the status-item popover (~2 cm). When Apple
-fixes that, remove the pin in `build.sh` + `test.sh` together.
+**One toolchain standard: Xcode.** SwiftUI on the macOS 27 SDK needs a
+compiler plugin that only Xcode ships; the Command Line Tools 27 cannot
+build the app. `build.sh` + `test.sh` switch to `/Applications/Xcode.app`
+when the Command Line Tools are selected (keep that block identical in
+both). Never work around a toolchain problem by building against an
+older SDK.
 
 - Test: `./test.sh`  (custom runner — NOT `swift test`)
 - Each arch slice builds in its own scratch path (`.build/slice-<arch>`):
   a shared `.build` makes SwiftPM reuse the other triple's build
   description and fail with "command … not registered".
 - `NO_INSTALL=1 ./build.sh` builds `dist/` only (CI); both scripts honor
-  a preset `DEVELOPER_DIR` instead of the CLT pin.
+  a preset `DEVELOPER_DIR`.
+- Product paths come from `swift build … --show-bin-path`, never
+  hardcoded: Swift 6.4 moved them (`out/Products/Release`).
 - Build + install release app: `./build.sh` → `/Applications/20minTrack.app`
 - Share package: `./package.sh` → `dist/20minTrack.zip`
-- Note: `xcrun … PlatformPath` lines in build output are harmless CLT noise.
-- After any accidental Xcode-toolchain build: `rm -rf .build` — mixed
-  toolchain artifacts break the CLT link (missing coro stub symbols).
+- After switching toolchains: `rm -rf .build` — mixed toolchain
+  artifacts break the link (missing coro stub symbols).
 
 ## Architecture
 

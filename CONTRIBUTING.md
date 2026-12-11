@@ -11,7 +11,7 @@ Thanks for your interest! Bug reports, ideas and pull requests are all welcome.
 
 ## Development setup
 
-Requirements: macOS 13+, Xcode Command Line Tools (`xcode-select --install`). No Xcode project — it's a plain Swift package.
+Requirements: macOS 13+ and Xcode (free on the App Store). On macOS 26 and older the Command Line Tools (`xcode-select --install`) are enough. No Xcode project — it's a plain Swift package.
 
 ```bash
 git clone https://github.com/<you>/20minTrack.git
@@ -21,7 +21,7 @@ cd 20minTrack
 NO_INSTALL=1 ./build.sh   # build into dist/ only
 ```
 
-Note: the scripts pin the Command Line Tools toolchain because the Xcode 26 SDK misplaces the menu bar popover. Set `DEVELOPER_DIR` yourself to override.
+Note: on macOS 27 the Command Line Tools alone cannot build SwiftUI apps, so the scripts use Xcode when it is installed. Set `DEVELOPER_DIR` yourself to override.
 
 ## Project structure
 
